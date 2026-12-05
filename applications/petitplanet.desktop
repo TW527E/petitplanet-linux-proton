@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Petit Planet
+Name[zh_TW]=星布谷地
+Name[zh_CN]=星布谷地
+Name[ja]=星布谷地
+Comment=HoYoPlay launcher for Petit Planet (Proton)
+Exec="@LAUNCHER@"
+Icon=petitplanet
+Categories=Game;
+StartupWMClass=hyp.exe
+Terminal=false
