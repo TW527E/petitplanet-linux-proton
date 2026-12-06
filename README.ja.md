@@ -3,105 +3,83 @@
 # Linux で Proton を使って『星布谷地』（Petit Planet）を遊ぶ
 
 > [!NOTE]
-> これは **Linux** 向けで、Steam は使いません。Windows では公式インストーラをそのまま使ってください。
-> このプロジェクトは miHoYo 公式のものではなく、ゲームのファイルも含みません。
-> テスト環境は Hyprland（Wayland）+ NVIDIA GPU です。ほかのデスクトップ環境（GNOME、KDE など）や AMD／Intel GPU は未テストで、`hypr/petitplanet.lua` は Hyprland でしか使えません。
+> - 本プロジェクトは **Linux** 専用で、Steam は使用しません。Windows では公式インストーラをそのままご利用ください。
+> - miHoYo とは無関係であり、ゲームファイルは一切含まれていません。
+> - 実機で確認したのは **Arch Linux（Omarchy）+ Hyprland（Wayland）+ NVIDIA RTX 3070** のみです。GNOME／KDE や AMD／Intel GPU は未確認で、`hypr/petitplanet.lua` も Hyprland 専用です。
 
-umu-launcher と GE-Proton を使い、Steam を介さずに miHoYo の HoYoPlay ランチャーと『星布谷地』を動かします。
+**umu-launcher + GE-Proton** を使って、Steam の外で HoYoPlay と『星布谷地』を動かします。
 
-- Proton、umu、Wine prefix はすべて一つのフォルダ（既定は `~/Games/PetitPlanet`）に置きます。Steam クライアントは不要で、prefix を他のゲームと共有しません。
-- umu と GE-Proton はバージョンを固定し、チェックサムを検証します。システムや Steam の更新では変わりません。
-- ゲームを別のドライブに置けます。HoYoPlay の既定のインストール先を、指定したディレクトリへのリンクにします。
-- ランチャーとゲームは通常どおり HoYoPlay が更新します。
-- 既定でネイティブ Wayland（winewayland）を使います。NVIDIA + XWayland でムービー後に画面が止まる問題を避けられ、入力メソッド（fcitx5）で日本語・中国語も入力できます。
+Proton、umu、Wine prefix を全部ひとつのフォルダ（既定 `~/Games/PetitPlanet`）に閉じ込めているので、Steam にも依存せず他のゲームとも混ざりません。umu と GE-Proton はバージョン固定＋チェックサム検証にしていて、ローリングアップデートで急に壊れるのを防いでいます。
 
-> 現状：HoYoPlay、ゲームのダウンロード、ゲーム本体、ムービー、CJK 入力は実機で確認済みです。〈[テスト状況](#テスト状況)〉と〈[既知の制限](#既知の制限)〉を参照してください。
+ゲーム本体は別ドライブに逃がせますし、更新はそのまま HoYoPlay 任せで大丈夫です。NVIDIA + XWayland で踏んだムービー後のフリーズを避けるため既定でネイティブ Wayland（winewayland）を有効にしており、fcitx5 での文字入力も動いています（細かい結果や候補ウィンドウの制限は下を参照）。
 
-## ディレクトリ構成
+## 構成はどうなるか
+
+`setup.sh` を走らせた後のフォルダ構成です。
 
 ```
 ~/Games/PetitPlanet/              ← PETIT_HOME（setup.sh が作成）
-├── petitplanet.sh                ← ランチャー（このリポジトリからコピー）
-├── petitplanet.env               ← パス設定（ゲームのディレクトリ、Proton のバージョン）
+├── petitplanet.sh                ← ランチャー（リポジトリからコピー）
+├── petitplanet.env               ← パス設定（ゲーム場所、Proton バージョン）
 ├── installer/HoYoPlay_install.exe
 ├── runtime/
-│   ├── umu/umu-run               ← umu-launcher zipapp（固定バージョン）
-│   └── GE-Proton11-16-x86_64/    ← GE-Proton（固定バージョン）
-├── prefix/                       ← 専用の Wine prefix（drive_c はここ）
+│   ├── umu/umu-run               ← umu-launcher zipapp（バージョン固定）
+│   └── GE-Proton11-16-x86_64/    ← GE-Proton（バージョン固定）
+├── prefix/                       ← このゲーム専用の Wine prefix
 │   └── drive_c/Program Files/HoYoPlay/
-│       └── games → /mnt/data/Games/PetitPlanet   ← ゲーム用ドライブへのリンク
+│       └── games → /mnt/data/Games/PetitPlanet   ← 別ドライブへのリンク
 └── logs/                         ← Proton のログ
 
 /mnt/data/Games/PetitPlanet/      ← PETIT_GAME_DIR（ゲーム本体、数十 GB）
 ```
 
-外に置かれるのは umu が自動でダウンロードする Steam Linux Runtime コンテナ（`~/.local/share/umu/steamrt4`、約 300 MB）だけで、すべての umu ゲームで共有されます。
+外にできるのは umu が落とす Steam Linux Runtime コンテナ（`~/.local/share/umu/steamrt4`、約 300 MB）だけで、他の umu ゲームと共有されます。
 
-### リポジトリの内容
+リポジトリに入っているのは `setup.sh`（環境構築）、`petitplanet.sh`（普段のランチャー）、`hypr/petitplanet.lua`（Hyprland ルール）、`applications/petitplanet.desktop`（メニュー用テンプレート）、`tools/freeze-recorder.sh`（フリーズ調査用の記録スクリプト）の 5 つです。
 
-| ファイル | 用途 |
-|---|---|
-| `setup.sh` | 環境を一括で構築する |
-| `petitplanet.sh` | ランチャー（setup.sh が環境フォルダにコピーする） |
-| `hypr/petitplanet.lua` | Hyprland のウィンドウルール |
-| `applications/petitplanet.desktop` | アプリランチャー項目のテンプレート |
-| `tools/freeze-recorder.sh` | デバッグ用：画面が止まる前後のウィンドウと GPU の状態を記録する |
+## 事前に必要なもの
 
-## 必要なもの
+Vulkan ドライバが入った x86_64 Linux 環境。空き容量は環境用に 1.5 GB ほど、ゲーム本体用に 50 GB 以上は見ておいた方が安心です。
 
-| 項目 | 説明 |
-|---|---|
-| システム | x86_64 Linux、Vulkan ドライバ（NVIDIA プロプライエタリ / Mesa どちらでも可） |
-| パッケージ | `curl`、`tar`、`7z`（`7zip` または `p7zip`）、`python3`。任意：`imagemagick`（メニューアイコンの生成） |
-| 容量 | 環境に約 1.5 GB。ゲーム本体は別途（50 GB 以上を確保） |
-| インストーラ | 公式サイトからダウンロードした `PetitPlanet_install_*.exe` |
-| CJK 入力（任意） | `text-input-v3` に対応した Wayland コンポジタ + fcitx5 または ibus |
-
-Arch / Omarchy：
+必要なパッケージは `curl`、`tar`、`7z`（`7zip` か `p7zip`）、`python3`。メニューアイコンも作るなら `imagemagick` も入れます。Arch / Omarchy：
 
 ```bash
 sudo pacman -S --needed curl tar 7zip python imagemagick
 ```
 
-## インストール手順
+公式サイトから Windows 版インストーラ（`PetitPlanet_install_ua_xxxxxxxx.exe` のような名前）も先に落としておきます。
 
-### 1. リポジトリと公式インストーラを用意する
+ゲーム内で日本語・中国語を打つなら `text-input-v3` 対応の Wayland コンポジタと入力メソッドが必要です。自分は **fcitx5** を使っています。
+
+## 入れ方
+
+### ステップ 1：リポジトリと公式インストーラを用意する
+
+リポジトリを clone して、落としたインストーラを `~/Downloads` あたりに置いておきます。
 
 ```bash
 git clone https://github.com/TW527E/petitplanet-linux-proton.git ~/Projects/petitplanet-linux-proton
 cd ~/Projects/petitplanet-linux-proton
 ```
 
-『星布谷地』の公式サイトから Windows 版インストーラ（`PetitPlanet_install_ua_xxxxxxxx.exe` のような名前）をダウンロードします。
+### ステップ 2：setup.sh を実行する
 
-### 2. setup.sh を実行する
+インストーラのパスを渡して `setup.sh` を実行します。ゲーム本体を別ドライブに逃がすなら `--game-dir` を付けます。
 
 ```bash
 ./setup.sh --installer ~/Downloads/PetitPlanet_install_ua_xxxxxxxx.exe \
            --game-dir /mnt/data/Games/PetitPlanet
 ```
 
-| オプション | 既定値 | 用途 |
-|---|---|---|
-| `--installer` | （初回は必須） | 公式インストーラのパス |
-| `--home` | `~/Games/PetitPlanet` | 環境の置き場所 |
-| `--game-dir` | `<home>/games` | ゲーム本体の置き場所（別ドライブでも可） |
-| `--proton` | `GE-Proton11-16` | 別の GE-Proton リリースを使う |
-| `--no-desktop` | | アプリランチャー項目を作らない |
-| `--no-install` | | ランタイムだけ用意し、HoYoPlay はインストールしない |
+別ドライブにしないなら `--game-dir` は不要（既定 `<home>/games`）。他は `--home`（既定 `~/Games/PetitPlanet`）、`--proton`（既定 `GE-Proton11-16`）、`--no-desktop`（メニュー項目を作らない）、`--no-install`（ランタイムだけ用意して HoYoPlay は入れない）。
 
-処理の流れ：
+実行すると umu-launcher と GE-Proton の取得・検証、`petitplanet.sh` のコピーと `petitplanet.env` の生成、prefix 作成と Linux 側からのインストーラ展開、`games` リンク作成、メニュー項目とアイコンの作成まで自動で走ります。
 
-1. umu-launcher の zipapp をダウンロードし、sha256 を検証する。
-2. GE-Proton をダウンロードし、公式の `.sha512sum` で検証する。
-3. `petitplanet.sh` を環境フォルダにコピーし、`petitplanet.env` を書き出す。
-4. prefix を作成し、インストーラを Linux 側で展開して `C:\Program Files\HoYoPlay` に置く（理由は〈[公式インストーラを使わない理由](#公式インストーラを使わない理由)〉）。
-5. HoYoPlay の `games` フォルダを `--game-dir` へのリンクにする。
-6. アプリランチャー項目「星布谷地」とアイコンを作成する。
+初回は umu が約 300 MB の Steam Linux Runtime を落とすので、数分止まったように見えても正常です。
 
-初回は umu が Steam Linux Runtime をダウンロードするため、数分かかります。
+### ステップ 3：Hyprland のウィンドウルールを追加する（Hyprland ユーザー向け）
 
-### 3.（Hyprland）ウィンドウルールを追加する
+ルールをコピーしてリロードします。
 
 ```bash
 cp hypr/petitplanet.lua ~/.config/hypr/petitplanet.lua
@@ -109,199 +87,171 @@ echo 'require("hypr.petitplanet")' >> ~/.config/hypr/hyprland.lua
 hyprctl reload && hyprctl configerrors
 ```
 
-ルールの内容は二つです。
+HoYoPlay は固定サイズの CEF ウィンドウなので、タイル表示されると上半分だけ描かれて下が真っ黒になります。フローティング＋中央表示にしておく必要があり、さらにネイティブ Wayland で下に出る 30 px の黒い帯も、メインウィンドウを内容サイズに固定して消しています。
 
-- HoYoPlay をフローティングにして中央に置く。HoYoPlay は固定サイズの CEF ウィンドウで、タイル表示されると上の部分しか描画されず、残りが黒くなります。
-- メインウィンドウを内容のサイズに固定する。ネイティブ Wayland では、ウィンドウが内容より 30 px 高く作られ（HoYoPlay が描かないタイトルバーの分）、下に黒い帯が残ります。
+**リロード前に `petitplanet.lua` 冒頭の `scale` を変更してください**（`hyprctl monitors` の `scale` に合わせる）。HoYoPlay の内容は常に 1280×720 物理ピクセルなので、`scale` で割って論理サイズを出しています（自分の 1.25 倍環境では 1024×576、等倍なら `1`）。
 
-**最初にファイル冒頭の `scale` を編集してください。** HoYoPlay が開くモニターの倍率（`hyprctl monitors` の `scale`）に合わせます。HoYoPlay の内容は常に 1280×720 物理ピクセルなので、ルールでは `1280/scale × 720/scale` の論理サイズに換算します。倍率 1.0 のモニターなら `1` にします。
+Hyprland の Lua 設定形式（Omarchy 現行形式）で書いています。旧来の `hyprland.conf` ならおおよそ `windowrule = float, center, class:^(hyp\.exe)$` と `windowrule = size 1024 576, class:^(hyp\.exe)$, title:^(HoYoPlay)$` に相当します（バージョンで構文が違うので Hyprland wiki も確認してください）。
 
-> ルールは Hyprland の Lua 設定形式（現在の Omarchy の形式）で書いています。旧来の `hyprland.conf` では、おおよそ
-> `windowrule = float, center, class:^(hyp\.exe)$` と `windowrule = size 1024 576, class:^(hyp\.exe)$, title:^(HoYoPlay)$` に相当します（構文はバージョンで異なるため、Hyprland wiki を確認してください）。
+### ステップ 4：HoYoPlay を起動してゲームをダウンロードする
 
-### 4. HoYoPlay を起動してゲームをダウンロードする
+アプリメニューから「星布谷地」を開くか、端末で実行します。
 
 ```bash
 ~/Games/PetitPlanet/petitplanet.sh
 ```
 
-またはアプリランチャーから「星布谷地」を選びます。
+**ゲームを入手（Get Game）** をクリックして、利用規約は自分で確認して同意します。
 
-1. **Get Game** を押し、利用規約は自分で読んで同意してください。
-2. **インストール先は既定のまま**（`C:\Program Files\HoYoPlay\games\Petit Planet Game`）にします。このパスはすでに `--game-dir` にリンクされていて、空き容量の表示もそのドライブのものになります。
-3. **Start Installation** を押して、ダウンロードが終わるのを待ちます。
+**インストール先は変えないでください**（既定の `C:\Program Files\HoYoPlay\games\Petit Planet Game` のまま）。すでに `--game-dir` へリンクされているので空き容量も別ドライブ基準になります。そのまま **インストール開始（Start Installation）** を押して完了を待ちます。
 
-> Wine のファイル選択ダイアログで別のドライブを選ばないでください。このダイアログは「ファイル」を選ぶもので空のフォルダは選べず、リンクを迂回するとゲームが C ドライブに入ってしまいます。
+Wine のファイル選択ダイアログで別ドライブを選ぼうとしても、ファイル選択用ダイアログなので空フォルダが選べません。リンクを迂回すると逆に C ドライブに入ってしまいます。
 
-### 5. プレイする
+### ステップ 5：遊ぶ
 
-ダウンロードが終わったら、HoYoPlay で **Start Game** を押します。
+ダウンロードが終わったら **ゲーム開始（Start Game）** を押すだけです。
 
-ログにアンチチートのカーネルドライバが読み込めない旨（`initDriver Failed` など）が出ますが、Wine は Windows のカーネルドライバを読み込めないため想定どおりです。ゲームはそのまま動きます。
+ログにアンチチートのカーネルドライバ失敗（`initDriver Failed` など）が出ますが、Wine は Windows のカーネルドライバを読み込めません。原神と同じで、プレイには支障ありません。
 
 ## 普段の使い方
+
+普段はアプリメニューから開くだけです。端末から使うサブコマンドもいくつか入れてあります。
 
 ```bash
 P=~/Games/PetitPlanet/petitplanet.sh
 $P                 # HoYoPlay を起動
 $P info            # パス、バージョン、Wayland モードを表示
-$P kill            # この prefix のプロセスをすべて終了（固まったとき）
+$P kill            # この prefix のプロセスを全部落とす（固まったとき用）
 $P run some.exe    # 同じ prefix で別の exe を実行
-$P tricks vcrun2022  # この prefix に winetricks のコンポーネントを入れる
-$P install         # HoYoPlay を再インストール／修復（ダウンロード済みのゲームはそのまま）
-$P trace           # Wine のフォーカスとウィンドウのイベントを記録しながら HoYoPlay を起動
+$P tricks vcrun2022  # この prefix に winetricks コンポーネントを入れる
+$P install         # HoYoPlay を再インストール／修復（ゲーム本体は残る）
+$P trace           # Wine のフォーカス・ウィンドウイベントログ付きで起動
 ```
 
-### 環境変数
+一時的に切り替えたいときは環境変数で上書きできます。`PETIT_WAYLAND=0` で XWayland に戻し、`WAYLANDDRV_IME=0` で Wayland の IME 連携をオフ、`PETIT_GAME_DIR` や `PETIT_PROTON` で `petitplanet.env` を上書きします。
 
-| 変数 | 既定 | 用途 |
+デバッグ時は `UMU_LOG=debug` か `PROTON_LOG=1` を付けると `~/Games/PetitPlanet/logs/` にログが出ます。
+
+## なぜこういう作りにしているか
+
+### なぜ umu-launcher とバージョン固定の GE-Proton なのか
+
+[umu-launcher](https://github.com/Open-Wine-Components/umu-launcher) なら Steam を立ち上げずに Steam Linux Runtime コンテナ（pressure-vessel）の中で Proton を動かせます。Arch のシステム Wine はローリングアップデートで頻繁に変わりますし、Steam に非 Steam ゲーム登録すると compatdata が散らかるので、1 フォルダ完結の方が気が楽です。
+
+GE-Proton を選んだのはゲーム向け修正とコーデックが入っていて `umu-run winetricks` もこれを前提にしているため。バージョン固定は動いていた環境が急に壊れるのを避けるためで、上げたいときは `setup.sh --proton 新バージョン` を走らせます。古い版も `runtime/` に残るので、何かあれば `petitplanet.env` の `PETIT_PROTON` を戻すだけです。
+
+### なぜ公式インストーラをそのまま動かさないのか
+
+最初に公式インストーラをそのまま Wine で動かしたら、「Failed to unzip file. Please try again.」で止まりました。
+
+中身を追うと、同梱の `app.7z` と `7z.exe` を `%TEMP%` に出して 7z を呼んでいるだけでした。同じ prefix でその `7z.exe` を手動実行して展開すると普通に通り、アーカイブも壊れていません。コケていたのはインストーラ外側の処理でした。
+
+`.exe` 自体が 7z コンテナなので（`7z l PetitPlanet_install_*.exe` で一覧できる）、`petitplanet.sh install` で Linux 側から直接 `C:\Program Files\HoYoPlay` に展開し、バージョンフォルダの `launcher.exe` をルートにコピーして、HoYoPlay が自分の位置を引くためのレジストリ `HKLM\...\Uninstall\HYP_1_0_global\InstallPath` を書いています。仕上がりは公式インストールと同じで、以降の更新も `HYUpdater` が普通にやってくれます。
+
+### なぜシンボリックリンクで別ドライブに置くのか
+
+SSD の空きが足りず、ext4 の 2 TB HDD（`/mnt/data`）に入れたくて最初は Wine で `G:` ドライブを割り当てました。ただ **カスタムインストール先（Custom installation path）** を押すと開く Wine のダイアログがファイル選択用で、空のフォルダをどうしても選べませんでした。
+
+それなら既定の `games` フォルダごとシンボリックリンクにしてしまえばいい、ということでこうしています。
+
+```
+C:\Program Files\HoYoPlay\games → /mnt/data/Games/PetitPlanet
+```
+
+Wine がリンク先を辿るので、HoYoPlay 側でもちゃんと空き容量 1.39 TB として認識されます。`petitplanet.sh` で `PRESSURE_VESSEL_FILESYSTEMS_RW` にも追加し、起動のたびにリンクが切れていないか確認しています。
+
+ゲーム用ドライブは Linux ネイティブのファイルシステム（ext4、btrfs、xfs）にしてください。NTFS／exFAT は大文字小文字や権限で Proton がよく転けます。HDD でも普通に遊べますが、ロードは SSD より遅いです。ここは容量とのトレードオフで妥協しています。
+
+### なぜ既定でネイティブ Wayland にしているのか
+
+Proton 既定の XWayland ではゲーム自体は普通に動くのに、ムービーが終わるたびに画面が完全に止まり、別ワークスペースへ切り替えて戻らないと動き出しませんでした。
+
+`tools/freeze-recorder.sh` を裏で回しつつ `petitplanet.sh trace` で調べたところ、止まっていた 15 秒間はプロセスも落ちずフォーカスも失っていないのに **GPU 使用率だけ 0%** で最後のフレームに張り付いていました。ワークスペースを切り替えて戻った瞬間（ウィンドウが非表示→再表示された瞬間）、GPU 使用率が一気に 37% まで戻りました。
+
+詰まっていたのは自分の NVIDIA ドライバ + XWayland 経由で DXVK の swapchain を出す部分です。ネイティブ Wayland（`PROTON_ENABLE_WAYLAND=1`）で直接 Hyprland へ画面を渡すようにしたら、30 秒に何度も止まっていたのが嘘みたいに一度も止まらなくなり、ムービー後もそのまま抜けるようになりました。
+
+Proton が XWayland 既定なのは `winewayland` がまだ新しく、IME が手動有効だったり一部ランチャーの挙動がズレたりするためです。ただこのゲームは自分の環境だと XWayland の地雷を直撃するので、ここでは Wayland を既定にしています。合わなければ `PETIT_WAYLAND=0` で戻せます。
+
+自分の環境での比較：
+
+| 項目 | ネイティブ Wayland（既定） | XWayland（`PETIT_WAYLAND=0`） |
 |---|---|---|
-| `PETIT_WAYLAND` | `1` | `0` で XWayland に戻す |
-| `WAYLANDDRV_IME` | `1`（ネイティブ Wayland 時） | `0` で入力メソッド連携を無効にする |
-| `PETIT_GAME_DIR` | `petitplanet.env` から | ゲームのディレクトリ |
-| `PETIT_PROTON` | `petitplanet.env` から | 使用する Proton |
+| ムービー後の画面フリーズ | 起きなくなった | ほぼ毎回起きる（ワークスペース切替で復帰） |
+| ゲーム内の日本語・中国語入力 | fcitx5 がそのまま動く（`WAYLANDDRV_IME=1`） | XIM の設定が別途必要（未テスト） |
+| 入力メソッドの候補ウィンドウ | フルスクリーンで非表示、ウィンドウでは左上固定 | 未テスト |
+| HoYoPlay 下部の黒い帯 | あり（ステップ 3 のルールで解消） | なし |
+| 右下お知らせポップアップの黒枠 | 未確認 | あり |
 
-デバッグ時は `UMU_LOG=debug` か `PROTON_LOG=1` を付けると、ログが `~/Games/PetitPlanet/logs/` に書き出されます。
+ネイティブ Wayland の副作用は二つとも潰してあります。`winewayland` は `zwp_text_input_v3` が既定オフなのでランチャー側で `WAYLANDDRV_IME=1` を立てており、HoYoPlay 下部の 30 px の黒い帯はステップ 3 のサイズルールで抑えています。
 
-## 仕組みと設計判断
-
-### なぜ umu-launcher なのか
-
-[umu-launcher](https://github.com/Open-Wine-Components/umu-launcher) は Proton を Steam Linux Runtime コンテナ（pressure-vessel）の中で動かします。Steam 上とほぼ同じ環境になりますが、Steam を起動する必要はなく、prefix と Proton のバージョンも自分で決められます。システムの Wine（ローリングアップデートのたびに変わる）より安定し、Steam に非 Steam ゲームとして追加する方法より整理されています（Steam の compatdata に混ざりません）。
-
-### なぜ GE-Proton を、しかもバージョン固定で使うのか
-
-GE-Proton にはゲーム向けの追加修正とメディアコーデックが入っていて、umu もこれを前提にしています（`umu-run winetricks` には GE-Proton か UMU-Proton が必要）。固定するのは、動いている組み合わせを変えないためです。更新するときは `--proton` で新しいバージョンを指定します。古いバージョンは `runtime/` に残るので、`petitplanet.env` の `PETIT_PROTON` を変えれば戻せます。
-
-### 公式インストーラを使わない理由
-
-公式インストーラは Wine 上で「Failed to unzip file. Please try again.」と表示して失敗します。調べた結果：
-
-- インストーラは同梱の `app.7z` と `7z.exe` を `%TEMP%` に取り出し、7z を呼んで展開します。
-- 同じ prefix で同じ `7z.exe` を手動で実行して同じファイルを展開すると成功し、アーカイブ自体も壊れていません。
-- つまり失敗しているのはインストーラ自身の外側の処理で、データや展開ツールではありません。
-
-インストーラ自体が 7z コンテナなので（`7z l PetitPlanet_install_*.exe` で中身を一覧できます）、`petitplanet.sh install` は Linux 側で展開して本来の置き場所 `C:\Program Files\HoYoPlay` に置き、次の二つを補います。
-
-- ルートの `launcher.exe`（バージョンフォルダからコピー。公式インストールの結果と同じ）。
-- レジストリ値 `HKLM\...\Uninstall\HYP_1_0_global\InstallPath`。HoYoPlay はこれで自分の場所を見つけます。
-
-こうしてできた HoYoPlay は公式インストールと同一で、その後も `HYUpdater` で自動更新されます。
-
-### なぜリンクでゲームを別ドライブに置くのか
-
-HoYoPlay の「インストール先を選択」は Wine のファイルダイアログを開きますが、これはファイルを選ぶもので空のフォルダは選べません。そこで、既定のパスそのものを目的のドライブ上に置きます。
-
-```
-C:\Program Files\HoYoPlay\games  →  /mnt/data/Games/PetitPlanet
-```
-
-Wine はリンクをたどるので、空き容量の表示も目的のドライブのものになります。さらに `petitplanet.sh` はこのディレクトリを `PRESSURE_VESSEL_FILESYSTEMS_RW` に加え、コンテナ内から必ず読み書きできるようにします。起動のたびにリンクを確認し、消えていれば作り直します。
-
-> ゲーム用ドライブには Linux ネイティブのファイルシステム（ext4、btrfs、xfs）を使ってください。NTFS／exFAT は大文字小文字や権限の問題があり、Proton のゲームがよく不具合を起こします。
-> HDD でも動きますが、読み込みやシーン切り替えは SSD より遅くなります。
-
-### なぜ既定でネイティブ Wayland を使うのか
-
-XWayland（Proton の既定）では、ムービーの終了後に画面が止まることがよくあり、別のワークスペースに切り替えて戻ると直りました。`tools/freeze-recorder.sh` で止まる前後の状態を記録すると：
-
-- ゲームのプロセスは動き続けているのに、GPU 使用率が 0% に落ち、最後のフレームのまま止まっている。
-- その間、ウィンドウのフォーカスや状態に変化はなく、フォーカスを失ってゲームが自分で一時停止したわけではない。
-- ワークスペースを切り替えるとウィンドウが一度隠れて再表示され、XWayland が表示経路を作り直して画面が戻る。
-
-つまり止まっているのは DXVK の swapchain が XWayland 経由で画面を出す部分です。テスト機は NVIDIA ドライバを使っています。winewayland（`PROTON_ENABLE_WAYLAND=1`）にすると Wine が XWayland を通さずに直接 Wayland コンポジタへ画面を渡すため、この問題は再発していません。
-
-Proton が XWayland を既定にしているのは、winewayland がまだ新しく、一部の機能（入力メソッドなど）は明示的に有効にする必要があり、ゲームやランチャーによってはウィンドウの挙動がまだ完全には揃っていないためです。大半のゲームは XWayland で問題が出ません。このゲームはたまたま NVIDIA + XWayland の問題に当たるため、ここでは逆に Wayland を既定にし、必要なら `PETIT_WAYLAND=0` で戻せるようにしています。
-
-二つのモードの実際の違い：
-
-| | ネイティブ Wayland（既定） | XWayland（`PETIT_WAYLAND=0`） |
-|---|---|---|
-| ムービー後に画面が止まる | 再発していない | よく起きる。ワークスペースを切り替えると直る |
-| CJK 入力 | fcitx5／ibus がそのまま使える（`WAYLANDDRV_IME=1`） | XIM の設定が別途必要（未テスト） |
-| 入力メソッドの候補ウィンドウ | フルスクリーンでは非表示、ウィンドウモードでは左上 | 未テスト |
-| HoYoPlay の下の黒い帯 | あり。〈手順 3〉のルールで直す | なし |
-| お知らせポップアップの黒い枠 | 未確認 | あり |
-
-ネイティブ Wayland にすると副作用が二つあり、どちらも対処済みです。
-
-- 入力メソッド：winewayland の IME 対応（`zwp_text_input_v3`）は既定で無効です。ランチャーが `WAYLANDDRV_IME=1` を設定するので、fcitx5 / ibus でゲーム内に日本語・中国語を入力できます。
-- HoYoPlay の下の黒い帯：ウィンドウが内容より 30 px 高いためで、〈手順 3〉のサイズルールで直します。
-
-## 既知の制限
-
-### 入力メソッドの候補ウィンドウ
-
-日本語・中国語の入力はできますが、フルスクリーンでは候補ウィンドウが表示されず、ウィンドウモードでは候補ウィンドウが常にゲームウィンドウの左上に出ます。どちらもこのプロジェクトでは直せません。
-
-- フルスクリーンで表示されない：ネイティブ Wayland では、候補ウィンドウは fcitx5 のポップアップで、コンポジタがゲームの上に重ねて描きます。Hyprland はフルスクリーンのウィンドウの上に入力メソッドのポップアップを描きません（[Hyprland #5399](https://github.com/hyprwm/Hyprland/issues/5399)）。「最大化しつつゲームにはフルスクリーンだと思わせる」状態にすると候補は出ますが、ゲーム画面の一部が切れてしまうので割に合いません。
-- 左上に固定される：`PROTON_LOG=+imm` で入力中の様子を記録すると、ゲームは入力欄の位置を伝える `ImmSetCompositionWindow` / `ImmSetCandidateWindow` を一度も呼んでいません。Wine には入力メソッドに渡す位置がないため、候補はウィンドウの原点に置かれます。
-
-実際の使い方：フルスクリーンのまま普通に入力し、スペースキーや数字キーで候補を選びます。候補一覧を見たいときは、一時的にウィンドウモードに切り替えてください。
-
-## トラブルシューティング
+## 踏んだ落とし穴
 
 | 症状 | 原因 | 対処 |
 |---|---|---|
-| インストーラが「Failed to unzip file」と表示する | 公式インストーラの展開処理が Wine 上で失敗する | `petitplanet.sh install` を使う（setup.sh は最初からこの方法） |
-| HoYoPlay の上の部分しか描画されず、残りが黒い | ウィンドウがタイル表示されている | 〈手順 3〉のフローティングルールを追加し、HoYoPlay を再起動する（ルールは新しいウィンドウにだけ適用される） |
-| HoYoPlay の下に黒い帯がある | ネイティブ Wayland ではウィンドウが内容より 30 px 高い | 〈手順 3〉のルールを追加し、`scale` がモニターの倍率と一致しているか確認する |
-| ムービーの後に画面が止まり、ワークスペースを切り替えると直る | XWayland で動いている | `petitplanet.sh info` に `Wayland native` と出ているか確認する。XWayland と出る場合は、`PETIT_WAYLAND=0` が設定されていないか、Wayland セッションの外から起動していないかを確認する |
-| 候補ウィンドウが出ない／左上に出る | Hyprland はフルスクリーンの上に IME ポップアップを描かない。ゲームが入力欄の位置を伝えない | ここでは直せない。〈[既知の制限](#既知の制限)〉を参照 |
-| ゲーム内で日本語・中国語が入力できない | IME 連携が無効か、入力メソッドが動いていない | `info` に `IME=1` と出ているか、fcitx5／ibus が動いているかを確認する。XWayland モードでは XIM を別途設定する |
-| 右下のお知らせポップアップに黒い枠が出る | XWayland モードでは Wine がピクセル単位の透明に対応していない | 見た目だけの問題なので、✕ をクリックして閉じる |
-| インストール先に別のドライブを選べない | Wine のファイルダイアログは空のフォルダを選べない | 既定のパスのままにする。〈[なぜリンクを使うのか](#なぜリンクでゲームを別ドライブに置くのか)〉を参照 |
-| `petitplanet: warning: …games is a real directory` | 以前、既定のパスで C ドライブにインストールしている | `…/HoYoPlay/games` の中身を `PETIT_GAME_DIR` に移し、空の `games` フォルダを削除してから起動し直すと、リンクが自動で作られる |
-| 初回起動でしばらく反応がない | umu が Steam Linux Runtime をダウンロードしている | 終わるまで待つ。`logs/` かターミナルの出力を確認する |
-| プロセスが固まって再起動できない | Wine のプロセスが終了していない | `petitplanet.sh kill` |
+| インストーラで「Failed to unzip file」 | 公式インストーラの展開処理が Wine 上で失敗 | `petitplanet.sh install` を使う（`setup.sh` は最初からこれ） |
+| HoYoPlay の上半分だけ描画され下が真っ黒 | ウィンドウがタイル表示されている | [ステップ 3](#ステップ-3hyprland-のウィンドウルールを追加するhyprland-ユーザー向け)のフローティングルールを入れて再起動（新規ウィンドウから有効） |
+| HoYoPlay の下に黒い帯が出る | ネイティブ Wayland でウィンドウが内容より 30 px 高い | [ステップ 3](#ステップ-3hyprland-のウィンドウルールを追加するhyprland-ユーザー向け)のルールを入れ、`scale` をモニター倍率に合わせる |
+| ムービー後に止まり、ワークスペース切替で直る | XWayland で動いている | `petitplanet.sh info` で `native` か確認。XWayland なら `PETIT_WAYLAND=0` や Wayland 外起動を確認 |
+| 候補ウィンドウが出ない／左上に張り付く | Hyprland がフルスクリーン上に IME ポップアップを描かない＋ゲームが入力欄座標を返さない | 直せない。[こっちでは直せない既知の問題](#こっちでは直せない既知の問題)を参照 |
+| ゲーム内で中国語・日本語が打てない | IME 連携オフ、または fcitx5 未起動 | `petitplanet.sh info` の `IME=1` と fcitx5 の起動を確認。XWayland なら XIM が必要 |
+| 右下お知らせポップアップに黒枠 | XWayland の Wine がピクセル単位の透過に非対応 | 見た目だけなので右上の ✕ で閉じる |
+| インストール先に別ドライブを選べない | Wine のファイルダイアログが空フォルダを選べない | 選ばず既定パスのまま。[なぜシンボリックリンクで別ドライブに置くのか](#なぜシンボリックリンクで別ドライブに置くのか)を参照 |
+| 起動時に `warning: …games is a real directory` | 以前 C ドライブに既定パスで入れている | `…/HoYoPlay/games` の中身を `PETIT_GAME_DIR` に移し、空の `games` を消して再起動すればリンクが張られる |
+| 初回起動でしばらく無反応 | umu が Steam Linux Runtime をダウンロード中 | 終わるまで待つ。`logs/` か端末出力を見る |
+| 固まって再起動できない | Wine プロセスが残っている | `petitplanet.sh kill` で全部落とす |
 
-### 画面が止まる問題を報告する
+フリーズを自分で調べるならリポジトリの記録スクリプトが使えます。
 
 ```bash
-tools/freeze-recorder.sh          # 起動したまま問題を再現し、Ctrl+C で止める
+tools/freeze-recorder.sh          # 回したまま再現し、Ctrl+C で止める
 ```
 
-Hyprland のイベントに加えて、1 秒ごとにゲームウィンドウの状態、ゲームの CPU 使用率、GPU 使用率（NVIDIA、`nvidia-smi` を使用）を `~/Games/PetitPlanet/logs/freeze-*.log` に記録します。`socat` と `jq` が必要です。Wine 側のフォーカスイベントを見るには、`petitplanet.sh trace` で起動してください。
+`socat` と `jq` が必要で、Hyprland イベントと毎秒のウィンドウ状態・CPU・NVIDIA GPU 使用率（`nvidia-smi`）を `~/Games/PetitPlanet/logs/freeze-*.log` に書きます。Wine 側のフォーカスイベントは `petitplanet.sh trace` で見られます。
 
-## テスト状況
+## こっちでは直せない既知の問題
 
-テスト環境：Arch Linux（Omarchy）、Hyprland 0.57（Wayland）、RTX 3070（NVIDIA 620.73）、2560×1440 倍率 1.25、GE-Proton11-16、umu-launcher 1.4.4、HoYoPlay 1.20.1.392、fcitx5。
+外から直せない面倒な点がひとつあって、**入力メソッドの候補ウィンドウ**です。文字入力自体はできるのに、フルスクリーンでは候補が出ず、ウィンドウモードではゲームウィンドウの左上に固定されます。
 
-| 項目 | 状態 |
-|---|---|
-| HoYoPlay のインストール | ✅（Linux 側で展開） |
-| HoYoPlay の画面、お知らせ、ネットワーク | ✅ |
-| 別ドライブへのゲームのダウンロード | ✅ |
-| ゲームの起動、ログイン、プレイ | ✅ |
-| ムービー後に止まらない | ✅（ネイティブ Wayland） |
-| ゲーム内の中国語入力（fcitx5） | ✅ |
-| 入力メソッドの候補ウィンドウ | ⚠️ フルスクリーンでは非表示、ウィンドウモードでは左上（〈[既知の制限](#既知の制限)〉参照） |
-| HoYoPlay に黒い帯が出ない | ✅（Hyprland のサイズルール） |
+フルスクリーンで出ないのは Hyprland 側の問題で、ネイティブ Wayland の fcitx5 ポップアップをフルスクリーンウィンドウの上に描いてくれません（[Hyprland #5399](https://github.com/hyprwm/Hyprland/issues/5399)）。「Hyprland からは最大化扱い、ゲーム側からはフルスクリーン扱い」も試して候補自体は出たのですが、ゲーム画面の一部が切れて遊ぶどころではなくなり諦めました。
 
-## アンインストール
+ウィンドウモードで左上に固定されるのはゲーム側です。`PROTON_LOG=+imm` で入力を録ったら変換更新が 26 回走っているのに、`ImmSetCompositionWindow` も `ImmSetCandidateWindow` も一度も呼ばれていませんでした。Wine が座標をもらえないので `(0, 0)` に出るしかありません。
+
+今はフルスクリーンのままスペースキーと数字キーで変換し、どうしても候補を見たいときだけ一時的にウィンドウモードにしています。
+
+## 自分の環境で試した結果
+
+環境：**Arch Linux（Omarchy）+ Hyprland 0.57（Wayland）+ RTX 3070（NVIDIA 620.73）+ 2560×1440（倍率 1.25）+ GE-Proton11-16 + umu-launcher 1.4.4 + HoYoPlay 1.20.1.392 + fcitx5**。
+
+Linux 側からの HoYoPlay 展開・インストール、ランチャー画面・お知らせ・通信、別ドライブへのダウンロード、起動・ログイン・プレイ、ネイティブ Wayland でのムービー後フリーズ解消、ゲーム内 fcitx5 中国語入力、Hyprland ルールでの HoYoPlay 黒帯解消は全部実機で確認済みです。
+
+残っている不満は上の候補ウィンドウだけです。
+
+## 消したいとき
+
+プロセスを落としてからフォルダを消します（ゲーム側のパスはよく確認してから実行）。
 
 ```bash
 ~/Games/PetitPlanet/petitplanet.sh kill
-rm -rf ~/Games/PetitPlanet                 # 環境
-rm -rf /mnt/data/Games/PetitPlanet         # ゲーム本体（パスを確認すること！）
+rm -rf ~/Games/PetitPlanet                 # 環境フォルダ
+rm -rf /mnt/data/Games/PetitPlanet         # ゲーム本体（パスを要確認！）
 rm -f ~/.local/share/applications/petitplanet.desktop \
       ~/.local/share/icons/hicolor/256x256/apps/petitplanet.png
-# Hyprland：~/.config/hypr/petitplanet.lua と hyprland.lua の require の行を削除
+# Hyprland：~/.config/hypr/petitplanet.lua と hyprland.lua の require 行も削除
 ```
 
-`~/.local/share/umu` はすべての umu ゲームで共有されているので、他に umu ゲームがない場合だけ削除してください。
+`~/.local/share/umu` は他の umu ゲームと共有なので、他に umu ゲームがないときだけ消してください。
 
 ## 免責事項
 
-このプロジェクトは miHoYo / HoYoverse / COGNOSPHERE とは無関係です。公式の Windows クライアントを Linux で動かすための設定スクリプトを提供するだけで、ゲームのファイルを含んだり変更したりはしません。公式にサポートされていないプラットフォームでのプレイは、アカウントへの影響も含めて自己責任でお願いします。
+miHoYo / HoYoverse / COGNOSPHERE とは無関係です。公式 Windows クライアントを Linux で動かすためのスクリプトだけで、ゲームファイルの同梱や改変はしていません。非公式環境でのプレイに伴うアカウントリスクは自己責任でお願いします。
 
 ## ライセンス
 
-このリポジトリのスクリプトとドキュメントは [MIT](LICENSE) ライセンスで公開しています。他人のコードは含んでいません。
+このリポジトリのスクリプトとドキュメントは [MIT](LICENSE) ライセンスで、第三者のコードは含んでいません。
 
-以下はどれもリポジトリに含まれていません。`setup.sh` が公式の配布元からダウンロードするか、自分で用意するもので、それぞれ元のライセンスに従います。
+以下はリポジトリに含まれず、`setup.sh` が公式から取得するか自分で用意するもので、それぞれ元のライセンスに従います。
 
 - [umu-launcher](https://github.com/Open-Wine-Components/umu-launcher)（GPL-3.0）
 - [GE-Proton](https://github.com/GloriousEggroll/proton-ge-custom)（各コンポーネントのライセンスに従う）
 - Steam Linux Runtime（umu がダウンロード）
-- HoYoPlay と『星布谷地』のゲーム本体（miHoYo のプロプライエタリソフトウェア）
+- HoYoPlay と『星布谷地』ゲーム本体（miHoYo のプロプライエタリソフトウェア）
