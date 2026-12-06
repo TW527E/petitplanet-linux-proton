@@ -3,24 +3,24 @@
 # 在 Linux 上用 Proton 玩《星布谷地》（Petit Planet）
 
 > [!NOTE]
-> 這是給 **Linux** 用的，不需要開 Steam，也不會動到你原本的 Steam 設定。如果你是用 Windows，直接去官網載安裝檔來裝就好
-> 本專案跟米哈遊沒有任何關係，裡面也沒有附任何遊戲檔案
-> 我只在 **Arch Linux（Omarchy）+ Hyprland（Wayland）+ NVIDIA RTX 3070** 上實測過，其他桌面環境（像 GNOME、KDE）或 AMD／Intel 顯卡我都沒測過，另外 `hypr/petitplanet.lua` 也只有 Hyprland 用得到
+> 給 **Linux** 用的，不走 Steam。Windows 直接用官網安裝檔就好
+> 跟米哈遊無關，repo 裡沒有任何遊戲檔案
+> 我只在 **Arch Linux（Omarchy）+ Hyprland（Wayland）+ NVIDIA RTX 3070** 上測過，GNOME／KDE 跟 AMD／Intel 顯卡都沒碰過。`hypr/petitplanet.lua` 也只有 Hyprland 能用
 
-這是一套讓你在 Linux 上用 **umu-launcher + GE-Proton** 獨立跑米哈遊 HoYoPlay 啟動器跟《星布谷地》的腳本
+用 **umu-launcher + GE-Proton** 在 Steam 外面直接跑 HoYoPlay 跟《星布谷地》
 
-整個環境（Proton、umu 跟 Wine prefix）都會塞在同一個資料夾裡面（預設是 `~/Games/PetitPlanet`），不用掛在 Steam 底下，也不會跟其他遊戲共用 prefix。umu 跟 GE-Proton 都有鎖定版本跟驗 checksum，不怕哪天系統或 Steam 更新一下就把能玩的環境搞壞
+我把 Proton、umu 跟 Wine prefix 全塞在同一個資料夾（預設 `~/Games/PetitPlanet`），不跟 Steam 扯上關係，也不跟其他遊戲混用 prefix。umu 跟 GE-Proton 版本都鎖死加上 checksum 驗證，省得哪天滾動更新把好不容易能玩的環境炸掉
 
-如果你像我一樣系統碟空間不夠，也可以直接把遊戲本體裝去另一顆硬碟，啟動器跟遊戲之後照常讓 HoYoPlay 自己更新就好。另外腳本預設會走原生 Wayland（winewayland），用來避開我在 NVIDIA + XWayland 下踩到的「過場動畫一結束畫面就卡死」的坑，遊戲裡用 fcitx5 打中文也測過可以正常輸入（詳細可以看下面的[我這邊的實測結果](#我這邊的實測結果)跟[修不了的已知問題](#修不了的已知問題)）
+遊戲本體可以丟去別顆硬碟，之後更新一樣交給 HoYoPlay 自己跑。預設開了原生 Wayland（winewayland）來閃掉我在 NVIDIA + XWayland 上遇到的過場卡死，遊戲裡用 fcitx5 打中文也能打（實測狀況跟修不了的候選框問題寫在下面）
 
 ## 裝完會長怎樣
 
-跑完 `setup.sh` 之後，電腦裡的檔案結構大概長這樣：
+跑完 `setup.sh` 之後長這樣：
 
 ```
 ~/Games/PetitPlanet/              ← PETIT_HOME（setup.sh 創建）
-├── petitplanet.sh                ← 啟動器（從本 repo 複製過去）
-├── petitplanet.env               ← 路徑設定（遊戲放哪、用哪版 Proton）
+├── petitplanet.sh                ← 啟動器（從 repo 複製過去）
+├── petitplanet.env               ← 路徑設定（遊戲目錄、Proton 版本）
 ├── installer/HoYoPlay_install.exe
 ├── runtime/
 │   ├── umu/umu-run               ← umu-launcher zipapp（鎖定版本）
@@ -33,29 +33,29 @@
 /mnt/data/Games/PetitPlanet/      ← PETIT_GAME_DIR（遊戲本體，好幾十 GB）
 ```
 
-唯一會跑到資料夾外面的是 umu 自己下載的 Steam Linux Runtime 容器（`~/.local/share/umu/steamrt4`，大概 300 MB），那個是所有 umu 遊戲共用的
+唯一留在資料夾外面的是 umu 自己載的 Steam Linux Runtime 容器（`~/.local/share/umu/steamrt4`，約 300 MB），所有 umu 遊戲共用
 
-至於這個 repo 裡面的檔案很單純：`setup.sh` 負責一次把環境建好，`petitplanet.sh` 是平常開遊戲用的啟動器（會被複製到環境資料夾），`hypr/petitplanet.lua` 是 Hyprland 視窗規則，`applications/petitplanet.desktop` 是應用程式選單的範本，最後 `tools/freeze-recorder.sh` 是我當初抓畫面卡死問題時寫的除錯記錄器
+repo 裡就這幾個東西：`setup.sh` 建環境，`petitplanet.sh` 平常開遊戲，`hypr/petitplanet.lua` 放 Hyprland 視窗規則，`applications/petitplanet.desktop` 是選單範本，`tools/freeze-recorder.sh` 是當初抓過場卡死寫的小工具
 
-## 先確認一下環境
+## 先看下環境
 
-首先你需要一台裝了 Vulkan 驅動的 x86_64 Linux 電腦，硬碟空間大概要留個 1.5 GB 給環境本身，遊戲本體另外算（建議至少留 50 GB 以上）
+要 x86_64 Linux、有 Vulkan 驅動。環境本身佔大概 1.5 GB，遊戲本體另外抓個 50 GB 以上比較保險
 
-然後套件需要 `curl`、`tar`、`7z`（`7zip` 或 `p7zip`）跟 `python3`，如果你想順便產生應用程式選單圖示就再裝個 `imagemagick`。Arch / Omarchy 直接一行裝完：
+系統套件要裝 `curl`、`tar`、`7z`（`7zip` 或 `p7zip`）、`python3`，想要選單圖示就多裝一個 `imagemagick`。Arch / Omarchy：
 
 ```bash
 sudo pacman -S --needed curl tar 7zip python imagemagick
 ```
 
-接著還要先去《星布谷地》官網把 Windows 版安裝檔（檔名大概像 `PetitPlanet_install_ua_xxxxxxxx.exe`）載下來放著
+還要先去《星布谷地》官網把 Windows 版安裝檔載好（檔名像 `PetitPlanet_install_ua_xxxxxxxx.exe`）
 
-對了，如果要在遊戲裡打中文，需要支援 `text-input-v3` 的 Wayland 合成器加輸入法，我自己是用 **fcitx5** 測的
+遊戲裡要打中文的話，需要支援 `text-input-v3` 的 Wayland 合成器加輸入法，我自己用 **fcitx5**
 
 ## 怎麼裝
 
 ### 第一步，抓 repo 跟官方安裝檔
 
-先把這個 repo clone 下來，然後去官網下載 Windows 版安裝檔放進 `~/Downloads`（放哪都行，記得路徑就好）：
+把 repo clone 下來，官網載的安裝檔放 `~/Downloads` 或隨便哪裡都行：
 
 ```bash
 git clone https://github.com/TW527E/petitplanet-linux-proton.git ~/Projects/petitplanet-linux-proton
@@ -64,22 +64,22 @@ cd ~/Projects/petitplanet-linux-proton
 
 ### 第二步，跑 setup.sh
 
-把剛剛下載的安裝檔路徑傳給 `setup.sh`，如果你想把遊戲本體放去別顆硬碟，就順便加上 `--game-dir`：
+把安裝檔路徑交給 `setup.sh`，遊戲想放別顆硬碟就順便帶 `--game-dir`：
 
 ```bash
 ./setup.sh --installer ~/Downloads/PetitPlanet_install_ua_xxxxxxxx.exe \
            --game-dir /mnt/data/Games/PetitPlanet
 ```
 
-如果你沒有要放別顆硬碟，`--game-dir` 可以省略，它預設會放在 `<home>/games`。其他常用的參數還有 `--home`（改環境資料夾位置，預設 `~/Games/PetitPlanet`）、`--proton`（指定別版 GE-Proton，預設 `GE-Proton11-16`）、`--no-desktop`（不要創建應用程式選單項目）跟 `--no-install`（只準備 runtime，先不裝 HoYoPlay）
+不放別顆硬碟的話省略 `--game-dir`，預設會在 `<home>/games`。想改環境路徑用 `--home`（預設 `~/Games/PetitPlanet`），換別版 Proton 用 `--proton`（預設 `GE-Proton11-16`），不要選單項目加 `--no-desktop`，只想先裝 runtime 不裝 HoYoPlay 加 `--no-install`
 
-跑下去之後腳本會幫你依序下載 umu-launcher 跟 GE-Proton 並驗證 checksum，接著把 `petitplanet.sh` 複製過去、寫好 `petitplanet.env`，再創建 prefix 並直接從 Linux 端把安裝檔解開到 `C:\Program Files\HoYoPlay`，把 `games` 資料夾連結到你指定的 `--game-dir`，最後創建「星布谷地」的選單項目跟圖示
+腳本會自己把 umu-launcher 跟 GE-Proton 載下來驗完 checksum，複製 `petitplanet.sh`、寫好 `petitplanet.env`，建 prefix 後直接從 Linux 端把安裝檔解進 `C:\Program Files\HoYoPlay`，把 `games` 連結指到 `--game-dir`，順手建好「星布谷地」的選單跟圖示
 
-順帶一提，第一次跑的時候 umu 會去下載 Steam Linux Runtime（大概 300 MB），卡幾分鐘是正常的，等它跑完就好
+第一次跑 umu 會載大約 300 MB 的 Steam Linux Runtime，卡個幾分鐘正常
 
 ### 第三步，加一下 Hyprland 視窗規則
 
-如果你跟我一樣用 Hyprland，記得把視窗規則裝上去再重載設定：
+用 Hyprland 的話把規則複製過去重載：
 
 ```bash
 cp hypr/petitplanet.lua ~/.config/hypr/petitplanet.lua
@@ -87,173 +87,171 @@ echo 'require("hypr.petitplanet")' >> ~/.config/hypr/hyprland.lua
 hyprctl reload && hyprctl configerrors
 ```
 
-這份規則主要處理兩件事：第一是讓 HoYoPlay 浮動並置中，因為 HoYoPlay 是固定大小的 CEF 視窗，被平鋪拉開的話只會畫上半部，下半部全黑；第二是把主視窗鎖成內容的實際大小，修掉原生 Wayland 下底部多出一條 30 px 黑邊的問題
+HoYoPlay 是固定大小的 CEF 視窗，被平鋪拉開會只畫上半部、下面全黑，所以一定要浮動置中。開了原生 Wayland 後視窗底部還會多一條 30 px 的黑邊，這份規則也一併把主視窗鎖成內容大小
 
-**記得先改檔案最上面的 `scale`**，填成 HoYoPlay 打開那顆螢幕的縮放比例（可以看 `hyprctl monitors` 裡的 `scale`）。HoYoPlay 內容固定是 1280×720 實體像素，規則會幫你除以 `scale` 換算成邏輯大小，沒縮放的螢幕就填 `1`
+**複製完先改檔案最上面的 `scale`**，對齊 `hyprctl monitors` 裡那顆螢幕的縮放比。HoYoPlay 內容固定是 1280×720 實體像素，規則會自己除以 `scale` 算出邏輯大小（像我螢幕縮放 1.25，算出來就是 1024×576；沒縮放填 `1`）
 
-對了，這份規則是用 Hyprland 的 Lua 格式（Omarchy 現在用的格式）。如果你還在用舊的 `hyprland.conf`，大概對應 `windowrule = float, center, class:^(hyp\.exe)$` 跟 `windowrule = size 1024 576, class:^(hyp\.exe)$, title:^(HoYoPlay)$`（不同版本的 Hyprland 語法有點差別，再自己對一下 wiki）
+這份規則是 Hyprland 的 Lua 寫法（Omarchy 在用的格式）。用舊版 `hyprland.conf` 的話大概寫成 `windowrule = float, center, class:^(hyp\.exe)$` 跟 `windowrule = size 1024 576, class:^(hyp\.exe)$, title:^(HoYoPlay)$`，不同版本語法有差，自己對一下 Hyprland wiki
 
 ### 第四步，開 HoYoPlay 下載遊戲
 
-可以直接在終端機跑啟動器，或是從應用程式選單點擊「星布谷地」：
+從應用程式選單點「星布谷地」，或在終端機跑：
 
 ```bash
 ~/Games/PetitPlanet/petitplanet.sh
 ```
 
-打開之後點擊 **取得遊戲（Get Game）**，使用條款自己看過再同意
+點 **取得遊戲（Get Game）**，條款自己看過勾同意
 
-**安裝路徑千萬不要改**，保持預設的 `C:\Program Files\HoYoPlay\games\Petit Planet Game` 就好。那個資料夾已經連結到你的 `--game-dir` 了，剩餘空間也會直接顯示那顆硬碟的容量，接著點擊 **開始安裝（Start Installation）** 等它載完
+**安裝路徑不要動**，留預設的 `C:\Program Files\HoYoPlay\games\Petit Planet Game`。這資料夾已經連去 `--game-dir` 了，剩餘空間也會直接讀那顆硬碟，直接點 **開始安裝（Start Installation）** 等它載完
 
-千萬別手癢跑去 Wine 的檔案選擇器裡面選別的槽，那個對話框其實是要你選「檔案」，空資料夾根本選不起來，繞過連結反而會裝回 C 槽
+別跑去 Wine 檔案選擇器裡點別的槽。那個視窗要你選「檔案」，空資料夾根本點不起來，繞開連結反而會裝回 C 槽
 
 ### 第五步，開玩
 
-載完之後在 HoYoPlay 裡點擊 **開始遊戲（Start Game）** 就可以進去了
+載完在 HoYoPlay 點 **開始遊戲（Start Game）**
 
-啟動的時候記錄檔裡會看到反作弊核心驅動 `initDriver Failed` 之類的報錯，這是 Wine 本來就載不動 Windows 核心驅動的正常現象，原神也是這樣，不影響進遊戲玩
+記錄檔裡會冒出反作弊驅動 `initDriver Failed`，Wine 本來就跑不了 Windows 核心驅動，原神也一樣，不用管它
 
 ## 平常怎麼用
 
-平常要開遊戲就點應用程式選單，或是直接跑 `petitplanet.sh`，它還包了幾個實用的子指令：
+平常直接點選單開就好，終端機底下 `petitplanet.sh` 還塞了幾個子指令：
 
 ```bash
 P=~/Games/PetitPlanet/petitplanet.sh
-$P                 # 啟動 HoYoPlay
-$P info            # 看現在的路徑、版本跟 Wayland 模式
-$P kill            # 把這個 prefix 裡的程序全殺掉（卡住的時候很好用）
-$P run some.exe    # 在同一個 prefix 裡跑別的 exe
-$P tricks vcrun2022  # 在這個 prefix 裡裝 winetricks 元件
-$P install         # 重裝或修復 HoYoPlay（不會動到已經載好的遊戲）
-$P trace           # 開著 Wine 焦點跟視窗事件記錄啟動 HoYoPlay
+$P                 # 開 HoYoPlay
+$P info            # 看路徑、版本跟 Wayland 模式
+$P kill            # 把這個 prefix 的程序全殺掉（卡住時直接清）
+$P run some.exe    # 在同一個 prefix 跑別的 exe
+$P tricks vcrun2022  # 在這個 prefix 裝 winetricks 元件
+$P install         # 重裝／修復 HoYoPlay（不動已載好的遊戲）
+$P trace           # 開 Wine 焦點跟視窗事件記錄跑 HoYoPlay
 ```
 
-那如果想臨時切設定，可以直接在指令前面塞環境變數：`PETIT_WAYLAND=0` 可以切回 XWayland；`WAYLANDDRV_IME=0` 可以關掉原生 Wayland 下的輸入法整合；`PETIT_GAME_DIR` 跟 `PETIT_PROTON` 預設會讀 `petitplanet.env`，有需要也可以直接覆蓋
+臨時想改設定直接塞環境變數：`PETIT_WAYLAND=0` 切回 XWayland、`WAYLANDDRV_IME=0` 關掉輸入法整合、`PETIT_GAME_DIR` 跟 `PETIT_PROTON` 會蓋掉 `petitplanet.env` 裡的設定
 
-如果要除錯的話，加上 `UMU_LOG=debug` 或 `PROTON_LOG=1`，記錄檔都會寫進 `~/Games/PetitPlanet/logs/`
+要除錯的話前面加 `UMU_LOG=debug` 或 `PROTON_LOG=1`，記錄檔都丟在 `~/Games/PetitPlanet/logs/`
 
 ## 為甚麼要這樣搞
 
-### 為甚麼用 umu-launcher 跟固定版本的 GE-Proton
+### 為甚麼用 umu-launcher 跟鎖死 GE-Proton 版本
 
-[umu-launcher](https://github.com/Open-Wine-Components/umu-launcher) 會把 Proton 放進 Steam Linux Runtime 容器（pressure-vessel）裡面跑，環境幾乎跟在 Steam 裡一樣，但你完全不用開 Steam，prefix 跟 Proton 版本也全部自己管。比起直接用系統的 Wine（Arch 滾動更新一下就變了）穩很多，也比加成 Steam 非 Steam 遊戲乾淨，不會跟 Steam 的 compatdata 混在一起
+[umu-launcher](https://github.com/Open-Wine-Components/umu-launcher) 讓 Proton 跑在 Steam Linux Runtime 容器（pressure-vessel）裡，環境幾乎跟 Steam 一樣，但不用開 Steam，prefix 跟 Proton 版本都自己握在手上。系統 Wine 在 Arch 底下滾動更新一下就變，加成非 Steam 遊戲又會混進 Steam 的 compatdata，獨立放一個資料夾乾脆多了
 
-GE-Proton 則是多了很多遊戲修正跟媒體編解碼器，umu 也是預定搭配它的（像 `umu-run winetricks` 就需要 GE-Proton 或 UMU-Proton）。把版本鎖死只是為了讓已經測通的組合不會莫名其妙被更新搞壞，以後想升級只要重新跑 `setup.sh --proton 新版本`，舊版本還會留在 `runtime/` 裡面，真出問題改一下 `petitplanet.env` 的 `PETIT_PROTON` 就能切回來
+選 GE-Proton 是因為它多包了遊戲修正跟編解碼器，`umu-run winetricks` 也吃這套。鎖死版本純粹是不想哪天更新完突然進不去遊戲；想升級時重跑 `setup.sh --proton 新版本`，舊的還留在 `runtime/` 裡，翻車就改 `petitplanet.env` 的 `PETIT_PROTON` 切回去
 
 ### 為甚麼不直接跑官方安裝程式
 
-我一開始也是直接跑官方安裝程式，結果在 Wine 底下直接跳「Failed to unzip file. Please try again.」給我看
+我一開始照常跑官方安裝檔，結果 Wine 裡直接跳「Failed to unzip file. Please try again.」
 
-後來查了一下，官方安裝程式是先把裡面的 `app.7z` 跟 `7z.exe` 解到 `%TEMP%`，再叫 `7z.exe` 解壓。但我在同一個 prefix 裡手動跑同一支 `7z.exe` 解同一個檔案明明就成功，壓縮檔本身也沒壞，顯然是安裝程式外層自己的邏輯在 Wine 下出包了
+追了一下，安裝程式把內建的 `app.7z` 跟 `7z.exe` 丟進 `%TEMP%` 再叫 7z 解壓，但我在同個 prefix 裡手動拿那支 `7z.exe` 解同個檔案明明就沒事，壓縮檔也沒壞，壞的是安裝程式自己包在外面那層
 
-既然整個 `.exe` 安裝檔本身就是一個 7z 容器（用 `7z l PetitPlanet_install_*.exe` 就能直接看到裡面），那乾脆直接在 Linux 端解開丟進 `C:\Program Files\HoYoPlay`，再把版本資料夾裡的 `launcher.exe` 複製一份到根目錄，最後補上 HoYoPlay 找自己位置用的登錄檔 `HKLM\...\Uninstall\HYP_1_0_global\InstallPath`
+既然安裝檔 `.exe` 本身就是個 7z 檔（`7z l PetitPlanet_install_*.exe` 直接看得到裡面），乾脆直接在 Linux 端解開丟進 `C:\Program Files\HoYoPlay`，從版本資料夾抄一份 `launcher.exe` 到根目錄，再把 HoYoPlay 認家用的登錄檔 `HKLM\...\Uninstall\HYP_1_0_global\InstallPath` 補進去。裝完跟官方裝的一模一樣，之後照常走 `HYUpdater` 自動更新
 
-這樣裝出來的 HoYoPlay 跟官方裝的完全一樣，之後一樣會自己透過 `HYUpdater` 更新
+### 為甚麼用連結把遊戲放去別顆硬碟
 
-### 為甚麼用連結把遊戲丟去別顆硬碟
+我系統碟塞不下好幾十 GB，本來想把遊戲丟去 `/mnt/data`（一顆 ext4 的 2TB 機械硬碟）。一開始先在 Wine 掛了 `G:` 槽，結果在 HoYoPlay 點 **自訂安裝路徑（Custom installation path）** 跳出來的 Wine 對話框只能選「檔案」，空資料夾死活選不了
 
-原本我是想把遊戲裝去 `/mnt/data`，先在 Wine 裡掛了一個 `G:` 槽，結果在 HoYoPlay 裡點 **自訂安裝路徑（Custom installation path）** 時，跳出來的 Wine 檔案對話框是要選「檔案」的，空資料夾根本選不了
-
-所以後來乾脆直接把 HoYoPlay 預設放遊戲的資料夾做成符號連結：
+乾脆反過來，直接把 HoYoPlay 預設放遊戲的資料夾做成符號連結：
 
 ```
 C:\Program Files\HoYoPlay\games → /mnt/data/Games/PetitPlanet
 ```
 
-Wine 會直接跟著連結走，所以 HoYoPlay 檢查硬碟空間時看到的也是目標硬碟的容量。`petitplanet.sh` 還會把這個目錄塞進 `PRESSURE_VESSEL_FILESYSTEMS_RW` 確保容器讀寫得到，而且每次啟動都會檢查一次連結還在不在，不見了就自動補回來
+Wine 會跟著連結走，HoYoPlay 檢查空間就直接看到 1.39 TB 可用空間。`petitplanet.sh` 還會把這條路徑加進 `PRESSURE_VESSEL_FILESYSTEMS_RW` 確保容器寫得進去，每次啟動也會順便檢查連結還在不在
 
-對了，放遊戲的那顆硬碟記得用 Linux 原生檔案系統（ext4、btrfs、xfs 之類的），NTFS 跟 exFAT 很容易碰到大小寫或權限問題讓 Proton 爆炸。我自己是裝在 ext4 的機械硬碟（HDD）上，可以玩，只是讀取跟切場景會比 SSD 慢一點
+放遊戲那顆硬碟要用 Linux 原生檔案系統（ext4、btrfs、xfs），NTFS／exFAT 在 Proton 下很容易因為大小寫跟權限出事。機械硬碟（HDD）確定能玩，只是過圖讀取比 SSD 慢一點，能接受就無所謂
 
 ### 為甚麼預設走原生 Wayland
 
-原本用 Proton 預設的 XWayland 跑的時候，遊戲本身很正常，但幾乎每次過場動畫結束畫面就會直接卡死，要切去別的 workspace 再切回來才會恢復
+原本用 Proton 預設的 XWayland 進遊戲完全能玩，但過場動畫一結束畫面幾乎必卡死，要切去別的 workspace 再切回來才動
 
-後來我寫了 `tools/freeze-recorder.sh` 跟開 `petitplanet.sh trace` 錄了一波，發現卡住的那幾秒遊戲程序根本沒當，也沒有任何視窗搶走焦點，只是 **GPU 使用率直接掉到 0%**，畫面停在最後一格。一換 workspace 視窗隱藏再顯示，XWayland 重建呈現路徑，GPU 就馬上跳回來了
+我寫了 `tools/freeze-recorder.sh` 掛在背景錄，又開 `petitplanet.sh trace` 看 Wine 內部事件，抓到一次很乾淨的現場：卡住那 15 秒裡遊戲沒當、視窗也沒失焦，但 **GPU 使用率直接掉成 0%**，畫面釘死在最後一格；一換 workspace 切走再切回來，視窗隱藏又顯示，GPU 瞬間跳回 37%
 
-簡單講就是 DXVK 透過 XWayland 送畫面那一段在我的 NVIDIA 驅動上卡住了。換成原生 Wayland（`PROTON_ENABLE_WAYLAND=1`）讓 Wine 直接把畫面交給 Hyprland、完全不走 XWayland 之後，過場卡死就再也沒發生過
+卡死點在 DXVK 透過 XWayland 送畫面那一段（我這台是 NVIDIA 驅動）。打開原生 Wayland（`PROTON_ENABLE_WAYLAND=1`）讓 Wine 直接把畫面交給 Hyprland 後，原本 30 秒內卡好幾次，換過來連續玩也沒再卡過，過場動畫直接順過
 
-Proton 之所以沒預設開 Wayland，是因為 winewayland 還比較新，有些功能要自己開（像輸入法），部分啟動器的視窗行為也會怪怪的，大部分遊戲走 XWayland 沒事就沒必要冒險。但《星布谷地》在我這邊剛好踩到這個坑，所以我就反過來預設開原生 Wayland，萬一你在別的環境遇到問題，設個 `PETIT_WAYLAND=0` 就能切回 XWayland
+Proton 沒預設開 Wayland 是因為 winewayland 還算新，像輸入法要自己開、部分啟動器視窗尺寸還會算歪，多數遊戲走 XWayland 沒事就不用動。這邊剛好撞上 NVIDIA + XWayland 的坑，就反過來預設開 Wayland，真不合就用 `PETIT_WAYLAND=0` 切回去
 
-兩種模式我實際測起來的差別大概是這樣：
+兩種模式在我這台機器上的差別：
 
 | 項目 | 原生 Wayland（預設） | XWayland（`PETIT_WAYLAND=0`） |
 |---|---|---|
-| 過場動畫後畫面卡死 | 沒再發生過 | 幾乎每次都會卡，要切 workspace 才恢復 |
-| 遊戲內打中文 | fcitx5 直接能打（開 `WAYLANDDRV_IME=1`） | 要另外設 XIM（我沒測） |
-| 輸入法候選框 | 全螢幕看不到，視窗模式卡在左上角 | 我沒測 |
-| HoYoPlay 底部黑邊 | 有，靠第三步的 Hyprland 規則修掉 | 沒有 |
+| 過場動畫後畫面卡死 | 沒再出現過 | 幾乎必卡，要切 workspace 才好 |
+| 遊戲內打中文 | fcitx5 直接能打（開 `WAYLANDDRV_IME=1`） | 要另外設 XIM（沒測） |
+| 輸入法候選框 | 全螢幕看不到，視窗模式釘在左上角 | 沒測 |
+| HoYoPlay 底部黑邊 | 有，靠第三步的規則裁掉 | 沒有 |
 | 右下角公告彈窗黑框 | 沒確認 | 有 |
 
-原生 Wayland 帶來的兩個小副作用我都順手處理掉了：winewayland 預設沒開輸入法整合（`zwp_text_input_v3`），啟動器會自動設 `WAYLANDDRV_IME=1` 把它打開；HoYoPlay 視窗多出來那條 30 px 的黑邊，就靠第三步的視窗規則把尺寸鎖成內容大小
+原生 Wayland 帶來的兩個毛病我都順手解了：winewayland 的 `zwp_text_input_v3` 預設關著，啟動器會自動設 `WAYLANDDRV_IME=1` 打開讓 fcitx5 能打字；HoYoPlay 底部多出來那 30 px 沒畫的標題列黑邊，靠第三步的尺寸規則鎖掉
 
 ## 踩過的坑
 
 | 症狀 | 原因 | 解法 |
 |---|---|---|
-| 安裝程式跳「Failed to unzip file」 | 官方安裝程式在 Wine 下解壓會失敗 | 改用 `petitplanet.sh install`（`setup.sh` 預設就是用這招） |
-| HoYoPlay 只畫上半部、下半部全黑 | 視窗被平鋪拉開了 | 加上[第三步](#第三步加一下-hyprland-視窗規則)的浮動規則，然後重開 HoYoPlay（規則只對新視窗有效） |
-| HoYoPlay 底部有一條黑邊 | 原生 Wayland 下視窗比實際內容高了 30 px | 加上[第三步](#第三步加一下-hyprland-視窗規則)的規則，確認 `scale` 跟螢幕縮放一致 |
-| 過場動畫結束後畫面卡死，切 workspace 才好 | 遊戲跑在 XWayland 上 | 跑 `petitplanet.sh info` 確認是不是顯示 `native`，如果是 XWayland 就檢查有沒有設到 `PETIT_WAYLAND=0` 或是不是在 Wayland 之外啟動的 |
-| 看不到輸入法候選框，或候選框固定在左上角 | Hyprland 全螢幕不畫輸入法彈窗；遊戲本身也沒回報輸入框位置 | 這個修不了，詳見下面[修不了的已知問題](#修不了的已知問題) |
-| 遊戲裡打不出中文 | 輸入法整合沒開，或 fcitx5 沒在跑 | 確認 `petitplanet.sh info` 顯示 `IME=1`，而且 fcitx5 有開著；XWayland 模式要另外設 XIM |
-| 右下角公告彈窗有黑色外框 | XWayland 模式下 Wine 不支援逐像素透明 | 不影響使用，點右上角 ✕ 關掉就好 |
-| 安裝路徑選不了別顆硬碟 | Wine 的檔案對話框選不了空資料夾 | 不要選，保持預設路徑，看上面[為甚麼用連結把遊戲丟去別顆硬碟](#為甚麼用連結把遊戲丟去別顆硬碟) |
-| 啟動時出現 `warning: …games is a real directory` | 之前已經用預設路徑把遊戲裝進 C 槽了 | 把 `…/HoYoPlay/games` 裡的東西搬去 `PETIT_GAME_DIR`，刪掉空的 `games` 資料夾，重開一次就會自動建連結 |
-| 第一次啟動卡很久沒畫面 | umu 正在下載 Steam Linux Runtime | 等它載完，可以開 `logs/` 或看終端機輸出 |
-| 遊戲或啟動器卡死重開不了 | Wine 背景程序沒關乾淨 | 跑 `petitplanet.sh kill` 全部清掉 |
+| 安裝程式跳「Failed to unzip file」 | 官方安裝程式在 Wine 下解壓失敗 | 改用 `petitplanet.sh install`（`setup.sh` 預設就用這個） |
+| HoYoPlay 只畫上半部、下半部全黑 | 視窗被平鋪拉開 | 加[第三步](#第三步加一下-hyprland-視窗規則)的浮動規則，重開 HoYoPlay（只對新視窗生效） |
+| HoYoPlay 底部多一條黑邊 | 原生 Wayland 下視窗比內容高 30 px | 加[第三步](#第三步加一下-hyprland-視窗規則)的規則，確認 `scale` 跟螢幕一致 |
+| 過場動畫完畫面卡死，切 workspace 才好 | 跑在 XWayland 上 | 跑 `petitplanet.sh info` 看是不是 `native`；顯示 XWayland 就查有沒有設到 `PETIT_WAYLAND=0` 或在 Wayland 外啟動 |
+| 看不到輸入法候選框，或黏在左上角 | Hyprland 全螢幕不畫 IME 彈窗；遊戲沒回報輸入框座標 | 修不了，看下面[修不了的已知問題](#修不了的已知問題) |
+| 遊戲裡打不出中文 | IME 沒開，或 fcitx5 沒跑 | 確認 `petitplanet.sh info` 顯示 `IME=1` 且 fcitx5 在跑；XWayland 要另外設 XIM |
+| 右下角公告彈窗有黑框 | XWayland 下 Wine 不支援逐像素透明 | 不影響玩，點右上 ✕ 關掉 |
+| 安裝路徑選不到別顆硬碟 | Wine 檔案對話框選不了空資料夾 | 不要選，留預設路徑，看[為甚麼用連結把遊戲放去別顆硬碟](#為甚麼用連結把遊戲放去別顆硬碟) |
+| 啟動噴 `warning: …games is a real directory` | 之前用預設路徑裝進 C 槽了 | 把 `…/HoYoPlay/games` 裡的東西搬去 `PETIT_GAME_DIR`，刪掉空的 `games` 再重開就會自動建連結 |
+| 第一次啟動卡很久沒畫面 | umu 在載 Steam Linux Runtime | 等它載完，看 `logs/` 或終端機輸出 |
+| 卡死重開不了 | Wine 程序沒退乾淨 | 跑 `petitplanet.sh kill` 全砍掉 |
 
-順帶一提，如果你也碰到畫面卡死想抓原因，可以跑 repo 裡的除錯工具：
+想自己抓畫面卡死的話可以直接跑 repo 裡的記錄器：
 
 ```bash
-tools/freeze-recorder.sh          # 開著去重現問題，錄完按 Ctrl+C
+tools/freeze-recorder.sh          # 放著跑，重現卡住後按 Ctrl+C
 ```
 
-它需要 `socat` 跟 `jq`，會記錄 Hyprland 事件跟每秒的遊戲視窗狀態、CPU 跟 NVIDIA GPU 使用率（用 `nvidia-smi`），寫進 `~/Games/PetitPlanet/logs/freeze-*.log`。要看 Wine 那邊的焦點事件就改用 `petitplanet.sh trace` 啟動
+要裝 `socat` 跟 `jq`，會把 Hyprland 事件加上每秒的視窗狀態、CPU 跟 NVIDIA GPU 使用率（`nvidia-smi`）寫進 `~/Games/PetitPlanet/logs/freeze-*.log`。要追 Wine 焦點事件用 `petitplanet.sh trace` 開
 
 ## 修不了的已知問題
 
-目前有一個比較煩但從外部修不了的問題是 **輸入法候選框**：在遊戲裡可以正常打中文，但全螢幕時完全看不到候選框，切到視窗模式候選框又會死死黏在遊戲視窗最左上角
+唯一煩人但外面修不了的是 **輸入法候選框**：中文能正常打進去，但全螢幕下候選框完全不顯示，切視窗模式又會釘死在遊戲視窗最左上角
 
-這其實是兩個問題撞在一起。全螢幕看不到是因為原生 Wayland 下候選框是 fcitx5 的彈出視窗，但 Hyprland 在視窗全螢幕時不會畫輸入法彈窗（[Hyprland #5399](https://github.com/hyprwm/Hyprland/issues/5399)），我試過把視窗改成「最大化但騙遊戲是全螢幕」，候選框確實出來了，結果遊戲畫面被裁掉一塊，根本沒法玩
+全螢幕看不到是 Hyprland 的老問題，原生 Wayland 下候選框是 fcitx5 的彈窗，Hyprland 在視窗全螢幕時不會畫它（[Hyprland #5399](https://github.com/hyprwm/Hyprland/issues/5399)）。我試過把視窗改成「Hyprland 當它最大化、遊戲以為自己全螢幕」，候選框確實跑出來了，但遊戲畫面被切掉一塊根本沒法好好玩，最後還是切回真全螢幕
 
-至於視窗模式黏在左上角，我開 `PROTON_LOG=+imm` 抓過記錄，發現遊戲從頭到尾都沒呼叫過 `ImmSetCompositionWindow` 或 `ImmSetCandidateWindow` 告訴系統輸入框在哪裡，Wine 拿不到座標，候選框就只能丟在原點
+視窗模式釘在左上角則是遊戲自己的鍋。我開 `PROTON_LOG=+imm` 錄了一次打字，裡面記了 26 次組字更新，但遊戲一次都沒呼叫過 `ImmSetCompositionWindow` 或 `ImmSetCandidateWindow` 告訴系統輸入框在哪，Wine 沒座標可傳，候選框只能丟在 `(0, 0)`
 
-所以我現在的用法就是全螢幕照常盲打、用空白鍵或數字鍵選字，真的要挑生僻字看候選框時再暫時切一下視窗模式
+現在我就是全螢幕直接盲打、靠空白鍵跟數字鍵選字，真遇到生僻字要看候選框再暫時切一下視窗模式
 
 ## 我這邊的實測結果
 
-我是在 **Arch Linux（Omarchy）+ Hyprland 0.57（Wayland）+ RTX 3070（NVIDIA 620.73）+ 2560×1440（縮放 1.25）+ GE-Proton11-16 + umu-launcher 1.4.4 + HoYoPlay 1.20.1.392 + fcitx5** 這套環境上測的
+實測機器：**Arch Linux（Omarchy）+ Hyprland 0.57（Wayland）+ RTX 3070（NVIDIA 620.73）+ 2560×1440（縮放 1.25）+ GE-Proton11-16 + umu-launcher 1.4.4 + HoYoPlay 1.20.1.392 + fcitx5**
 
-目前實測過正常的項目：Linux 端解開安裝 HoYoPlay、HoYoPlay 介面跟公告網路、把遊戲載去另一顆硬碟、啟動遊戲登入遊玩、原生 Wayland 下過場動畫不再卡死、遊戲內用 fcitx5 打中文、以及用 Hyprland 規則消掉 HoYoPlay 底部黑邊
+Linux 端解壓裝 HoYoPlay、介面公告連線、遊戲載去別顆硬碟、進遊戲登入遊玩、原生 Wayland 過場不卡死、遊戲內 fcitx5 打中文、Hyprland 規則消掉 HoYoPlay 黑邊，這幾項都實機跑過沒問題
 
-唯一不完美的就是上面講的輸入法候選框（全螢幕不顯示、視窗模式固定左上角）
+剩下的遺憾就是上面講的輸入法候選框
 
 ## 不想玩了怎麼刪
 
-先把程序關掉，再把環境跟遊戲資料夾刪一刪就好（刪遊戲資料夾前記得確認一下路徑）：
+先殺程序再刪資料夾，刪遊戲目錄前記得看清楚路徑：
 
 ```bash
 ~/Games/PetitPlanet/petitplanet.sh kill
 rm -rf ~/Games/PetitPlanet                 # 環境資料夾
-rm -rf /mnt/data/Games/PetitPlanet         # 遊戲本體（小心確認路徑！）
+rm -rf /mnt/data/Games/PetitPlanet         # 遊戲本體（確認路徑再按 Enter！）
 rm -f ~/.local/share/applications/petitplanet.desktop \
       ~/.local/share/icons/hicolor/256x256/apps/petitplanet.png
-# Hyprland 使用者記得順便刪掉 ~/.config/hypr/petitplanet.lua 跟 hyprland.lua 裡那行 require
+# Hyprland：刪掉 ~/.config/hypr/petitplanet.lua 跟 hyprland.lua 裡那行 require
 ```
 
-至於 `~/.local/share/umu` 是所有 umu 遊戲共用的，確定沒在玩別的 umu 遊戲再刪
+`~/.local/share/umu` 是所有 umu 遊戲共用的，沒在玩其他 umu 遊戲再刪
 
 ## 免責聲明
 
-這個專案跟 miHoYo / HoYoverse / COGNOSPHERE 沒有任何關係，單純只放了在 Linux 上跑官方 Windows 用戶端的設定腳本，不包含也沒修改任何遊戲檔案。在官方沒支援的平台上玩遊戲，帳號風險請自己評估
+這 repo 跟 miHoYo / HoYoverse / COGNOSPHERE 毫無關係，單純只放了在 Linux 跑官方 Windows 用戶端的腳本，沒包也沒改任何遊戲檔案。在非官方平台玩遊戲，帳號風險請自己扛
 
 ## 授權
 
-這個 repo 裡的腳本跟文件都用 [MIT](LICENSE) 授權釋出，裡面沒有引用別人的程式碼
+repo 裡的腳本跟文件走 [MIT](LICENSE) 授權，沒有引用別人的程式碼
 
-下面這些都不在 repo 裡，是 `setup.sh` 從官方來源下載或是你自己準備的，各自照原本的授權走：
+以下都不在 repo 內，由 `setup.sh` 從官方載下來或你自己準備，各自照原授權使用：
 
 - [umu-launcher](https://github.com/Open-Wine-Components/umu-launcher)（GPL-3.0）
-- [GE-Proton](https://github.com/GloriousEggroll/proton-ge-custom)（各元件依各自授權）
+- [GE-Proton](https://github.com/GloriousEggroll/proton-ge-custom)（各元件依其授權）
 - Steam Linux Runtime（由 umu 下載）
 - HoYoPlay 與《星布谷地》遊戲本體（米哈遊專有軟體）
