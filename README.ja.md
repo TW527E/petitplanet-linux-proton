@@ -3,9 +3,9 @@
 # Linux で Proton を使って『星布谷地』（Petit Planet）を遊ぶ
 
 > [!NOTE]
-> **Linux** 専用で、Steam は使いません。Windows なら公式サイトのインストーラをそのまま使ってください。
-> miHoYo とは無関係で、ゲームファイルも一切含まれていません。
-> 実機で確認したのは **Arch Linux（Omarchy）+ Hyprland（Wayland）+ NVIDIA RTX 3070** だけです。GNOME／KDE や AMD／Intel GPU は未確認で、`hypr/petitplanet.lua` も Hyprland 専用です。
+> - 本プロジェクトは **Linux** 専用で、Steam は使用しません。Windows では公式インストーラをそのままご利用ください。
+> - miHoYo とは無関係であり、ゲームファイルは一切含まれていません。
+> - 実機で確認したのは **Arch Linux（Omarchy）+ Hyprland（Wayland）+ NVIDIA RTX 3070** のみです。GNOME／KDE や AMD／Intel GPU は未確認で、`hypr/petitplanet.lua` も Hyprland 専用です。
 
 **umu-launcher + GE-Proton** を使って、Steam の外で HoYoPlay と『星布谷地』を動かします。
 

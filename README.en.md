@@ -3,9 +3,9 @@
 # Playing Petit Planet (星布谷地) on Linux with Proton
 
 > [!NOTE]
-> **Linux** only, no Steam involved. On Windows, just run the official installer.
-> Not affiliated with miHoYo, and no game files are included in this repo.
-> I only tested this on **Arch Linux (Omarchy) + Hyprland (Wayland) + NVIDIA RTX 3070**. GNOME/KDE and AMD/Intel GPUs are untested, and `hypr/petitplanet.lua` is Hyprland-only.
+> - This project is for **Linux** only and does not use Steam. On Windows, install the official client directly.
+> - Not affiliated with miHoYo; no game files are included in this repository.
+> - Tested only on **Arch Linux (Omarchy) + Hyprland (Wayland) + NVIDIA RTX 3070**. Other desktop environments (GNOME, KDE) and AMD/Intel GPUs are untested, and `hypr/petitplanet.lua` applies to Hyprland only.
 
 Run HoYoPlay and Petit Planet outside Steam using **umu-launcher + GE-Proton**.
 
