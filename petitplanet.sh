@@ -13,13 +13,25 @@
 #   petitplanet.sh info            show paths and versions
 set -euo pipefail
 
+# Print the highest-versioned existing path among the arguments (glob results).
+latest() { local p; for p in "$@"; do if [[ -e $p ]]; then printf '%s\n' "$p"; fi; done | sort -V | tail -n1; }
+# Print the newest version-numbered folder name in $1 (e.g. 1.20.1.392).
+hyp_version() {
+  local d
+  for d in "$1"/*/; do
+    d="${d%/}"; d="${d##*/}"
+    if [[ $d =~ ^[0-9]+(\.[0-9]+)+$ ]]; then printf '%s\n' "$d"; fi
+  done | sort -V | tail -n1
+}
+
 SELF="$(readlink -f "$0")"
 PETIT_HOME="${PETIT_HOME:-$(cd "$(dirname "$SELF")" && pwd)}"
+# shellcheck source=/dev/null  # written by setup.sh at install time
 [[ -f "$PETIT_HOME/petitplanet.env" ]] && source "$PETIT_HOME/petitplanet.env"
 
 PETIT_GAME_DIR="${PETIT_GAME_DIR:-$PETIT_HOME/games}"
 PETIT_INSTALLER="${PETIT_INSTALLER:-$PETIT_HOME/installer/HoYoPlay_install.exe}"
-PETIT_PROTON="${PETIT_PROTON:-$(ls -d "$PETIT_HOME"/runtime/GE-Proton* 2>/dev/null | sort -V | tail -n1)}"
+PETIT_PROTON="${PETIT_PROTON:-$(latest "$PETIT_HOME"/runtime/GE-Proton*)}"
 
 export WINEPREFIX="$PETIT_HOME/prefix"      # umu/Proton compatdata; pfx is a link back to itself
 export PROTONPATH="$PETIT_PROTON"
@@ -75,7 +87,7 @@ install_hoyoplay() {
   mkdir -p "$HYP_DIR"
   7z x -y "$exe" -o"$HYP_DIR" >/dev/null
   local ver
-  ver="$(ls -1 "$HYP_DIR" | grep -E '^[0-9]+(\.[0-9]+)+$' | sort -V | tail -n1)"
+  ver="$(hyp_version "$HYP_DIR")"
   [[ -n "$ver" ]] || die "unexpected installer contents (no version folder)"
   cp -f "$HYP_DIR/$ver/launcher.exe" "$HYP_DIR/launcher.exe"
   WINEPREFIX="$WINEPREFIX" WINEDEBUG=-all "$WINE" reg add \
@@ -103,7 +115,7 @@ case "${1:-}" in
     printf 'PETIT_HOME     %s\nPETIT_GAME_DIR %s\nProton         %s\numu            %s\nHoYoPlay       %s\nWayland        %s\n' \
       "$PETIT_HOME" "$PETIT_GAME_DIR" "$(cat "$PROTONPATH/version" 2>/dev/null)" \
       "$("$UMU" --version 2>&1 | head -n1)" \
-      "$(ls -1 "$HYP_DIR" 2>/dev/null | grep -E '^[0-9.]+$' | sort -V | tail -n1 || echo 'not installed')" \
+      "$(v="$(hyp_version "$HYP_DIR")"; echo "${v:-not installed}")" \
       "$([[ "${PROTON_ENABLE_WAYLAND:-0}" == 1 ]] && echo "native (IME=${WAYLANDDRV_IME:-0})" || echo XWayland)"
     ;;
   "")
