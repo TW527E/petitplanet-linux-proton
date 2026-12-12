@@ -3,11 +3,11 @@
 # 在 Linux 上用 Proton 遊玩《星布谷地》（Petit Planet）
 
 > [!NOTE]
-> - 本專案僅適用於 **Linux**，不需要也不經過 Steam；Windows 使用者直接安裝官方版本即可。
+> - 本專案僅適用於 **Linux**。Steam 為選用，想用手把可參考[透過 Steam Input 使用手把](#透過-steam-input-使用手把)。Windows 使用者直接安裝官方版本即可。
 > - 本專案與米哈遊無關，repo 內不包含任何遊戲檔案。
 > - 目前僅在 **Arch Linux（Omarchy）+ Hyprland（Wayland）+ NVIDIA RTX 3070** 上實測過，未測試 GNOME、KDE 或 AMD／Intel 顯卡。`hypr/petitplanet.lua` 也僅適用於 Hyprland。
 
-使用 **umu-launcher + GE-Proton**，在 Steam 之外獨立執行米哈遊的 HoYoPlay 啟動器與《星布谷地》。
+使用 **umu-launcher + GE-Proton** 執行米哈遊的 HoYoPlay 啟動器與《星布谷地》，可以獨立啟動，也可以從 Steam 收藏庫啟動。
 
 整個執行環境（Proton、umu 與 Wine prefix）都集中在同一個資料夾（預設為 `~/Games/PetitPlanet`），不依賴 Steam 用戶端，也不與其他遊戲共用 prefix。umu 與 GE-Proton 皆鎖定版本並驗證 checksum，避免系統或 Steam 更新意外破壞可正常執行的組合。
 
@@ -91,7 +91,7 @@ HoYoPlay 是固定大小的 CEF 視窗，被平鋪拉伸時只會繪製上半部
 
 **重新載入前請先修改 `petitplanet.lua` 開頭的 `scale`**，填入 HoYoPlay 所在螢幕的縮放比例（見 `hyprctl monitors` 的 `scale`）。HoYoPlay 內容固定為 1280×720 實體像素，規則會除以 `scale` 換算成邏輯尺寸（在我的 1.25 縮放螢幕上是 1024×576；未縮放的螢幕填 `1`）。
 
-這份規則採用 Hyprland 的 Lua 設定格式（Omarchy 目前使用的格式）。若仍使用舊版 `hyprland.conf`，大致對應 `windowrule = float, center, class:^(hyp\.exe)$` 與 `windowrule = size 1024 576, class:^(hyp\.exe)$, title:^(HoYoPlay)$`（語法隨 Hyprland 版本略有差異，請對照官方 wiki）。
+這份規則採用 Hyprland 的 Lua 設定格式（Omarchy 目前使用的格式）。若仍使用舊版 `hyprland.conf`，大致對應 `windowrule = float, center, class:^(hyp\.exe|steam_app_[0-9]+)$, title:^(Dialog - )?HoYoPlay$` 與 `windowrule = size 1024 576, class:^(hyp\.exe|steam_app_[0-9]+)$, title:^(HoYoPlay)$`（語法隨 Hyprland 版本略有差異，請對照官方 wiki）。
 
 ### 第四步，啟動 HoYoPlay 並下載遊戲
 
@@ -112,6 +112,19 @@ HoYoPlay 是固定大小的 CEF 視窗，被平鋪拉伸時只會繪製上半部
 下載完成後，在 HoYoPlay 點擊 **開始遊戲（Start Game）** 即可遊玩。
 
 啟動時記錄檔會出現反作弊核心驅動 `initDriver Failed` 類型的訊息。Wine 無法載入 Windows 核心驅動，這屬於正常現象（原神亦同），不影響遊戲執行。
+
+## 透過 Steam Input 使用手把
+
+Steam Input 可以把手把操作對應到鍵盤和滑鼠。從 Steam 啟動時仍沿用原本的 GE-Proton、prefix 和遊戲檔案，更新由 HoYoPlay 處理。
+
+若已安裝舊版，在新版 repo 目錄執行 `install -m 0755 petitplanet.sh ~/Games/PetitPlanet/petitplanet.sh` 即可更新腳本。使用過 `--home` 請換成實際路徑。Hyprland 使用者請同步更新第三步的視窗規則，保留自己的 `scale` 設定。
+
+1. 完全結束 HoYoPlay（含系統匣），接上手把。在 Steam 的「遊戲」選單選擇「新增非 Steam 遊戲至我的收藏庫」。
+2. 瀏覽並選取安裝後的 `~/Games/PetitPlanet/petitplanet.sh`，將捷徑命名為 `Petit Planet`。啟動選項留空，保持 Steam 覆蓋介面開啟。請勿選取 Windows 的 `.exe` 或強制使用 Steam Play 相容性工具，腳本已負責啟動 Proton。
+3. 在捷徑的「內容 → 控制器」啟用 Steam Input，再從控制器配置中套用社群的鍵鼠配置。找不到時，試著將捷徑改名為 `星布谷地`，或選用「鍵盤（WASD）與滑鼠」範本。
+4. 從 Steam 按「開始遊戲」，再於 HoYoPlay 點擊「開始遊戲」。結束遊戲後若 Steam 仍顯示執行中，請一併退出系統匣中的 HoYoPlay。
+
+若手把仍套用桌面配置，可在 Steam 的啟動選項填入 `PETIT_WAYLAND=0 %command%`，重開遊戲改用 XWayland。部分 NVIDIA 環境可能再次遇到過場動畫凍結，清空啟動選項即可恢復預設值。
 
 ## 日常使用
 
@@ -136,7 +149,7 @@ $P trace           # 開啟 Wine 焦點與視窗事件記錄並啟動 HoYoPlay
 
 ### 為什麼使用 umu-launcher 與固定版本的 GE-Proton
 
-[umu-launcher](https://github.com/Open-Wine-Components/umu-launcher) 會在 Steam Linux Runtime 容器（pressure-vessel）中執行 Proton，提供與 Steam 幾乎相同的執行環境，但不需要開啟 Steam，prefix 與 Proton 版本也能完全自主管理。相較於隨 Arch 滾動更新變動的系統 Wine，這樣穩定得多，也比新增為 Steam 非 Steam 遊戲乾淨（不會與 Steam 的 compatdata 混在一起）。
+[umu-launcher](https://github.com/Open-Wine-Components/umu-launcher) 會在 Steam Linux Runtime 容器（pressure-vessel）中執行 Proton，提供與 Steam 幾乎相同的執行環境，平常不需要開啟 Steam。即使把腳本加到 Steam 收藏庫，prefix 與 Proton 版本仍由本專案管理，與 Steam 的 compatdata 分開存放。
 
 GE-Proton 包含額外的遊戲修正與媒體編解碼器，`umu-run winetricks` 也預期搭配它使用。固定版本是為了讓已驗證可用的組合保持不變；需要升級時重新執行 `setup.sh --proton <新版本>` 即可，舊版本會保留在 `runtime/` 內，若有異常可隨時修改 `petitplanet.env` 中的 `PETIT_PROTON` 切回。
 
