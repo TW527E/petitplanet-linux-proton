@@ -3,11 +3,11 @@
 # Playing Petit Planet (星布谷地) on Linux with Proton
 
 > [!NOTE]
-> - **Linux only**, no Steam required. On Windows, install the official client directly.
+> - **Linux only**. Steam is optional; see [Using a controller with Steam Input](#using-a-controller-with-steam-input). On Windows, install the official client directly.
 > - Not affiliated with miHoYo; no game files are included in this repo.
 > - Tested only on **Arch Linux (Omarchy) + Hyprland (Wayland) + NVIDIA RTX 3070**. GNOME/KDE and AMD/Intel GPUs are untested; `hypr/petitplanet.lua` is for Hyprland only.
 
-Run HoYoPlay and Petit Planet outside Steam using **umu-launcher + a pinned GE-Proton**. Both the runtime environment and the game live under `~/Games/PetitPlanet` by default, with native Wayland enabled (to avoid NVIDIA + XWayland cutscene freezes) and fcitx5 CJK input support.
+Run HoYoPlay and Petit Planet on their own or from your Steam library using **umu-launcher + a pinned GE-Proton**. Both the runtime environment and the game live under `~/Games/PetitPlanet` by default, with native Wayland enabled (to avoid NVIDIA + XWayland cutscene freezes) and fcitx5 CJK input support.
 
 ## Quick start
 
@@ -84,7 +84,7 @@ echo 'require("hypr.petitplanet")' >> ~/.config/hypr/hyprland.lua
 hyprctl reload && hyprctl configerrors
 ```
 
-For legacy `hyprland.conf`, use roughly `windowrule = float, center, class:^(hyp\.exe)$` and `windowrule = size 1024 576, class:^(hyp\.exe)$, title:^(HoYoPlay)$` (adjust size for your monitor scale).
+For legacy `hyprland.conf`, use roughly `windowrule = float, center, class:^(hyp\.exe|steam_app_[0-9]+)$, title:^(Dialog - )?HoYoPlay$` and `windowrule = size 1024 576, class:^(hyp\.exe|steam_app_[0-9]+)$, title:^(HoYoPlay)$` (adjust size for your monitor scale).
 
 ### 4. Launch and download the game
 
@@ -97,6 +97,19 @@ Open "Petit Planet" from your app menu, or run:
 Click **Get Game** and **leave the default install path alone** (`C:\Program Files\HoYoPlay\games\Petit Planet Game`)—it is already symlinked to your game directory (`~/Games/PetitPlanet/games` by default, or your `--game-dir`) and the free-space check reads that drive directly. Once downloaded, click **Start Game**.
 
 > Anti-cheat kernel driver errors like `initDriver Failed` in logs are normal under Wine (same as Genshin) and do not affect gameplay.
+
+## Using a controller with Steam Input
+
+Steam Input maps controller buttons and sticks to keyboard and mouse actions. The Steam shortcut uses the same GE-Proton build, prefix, and game files. HoYoPlay still handles updates.
+
+If you installed an older version, run `~/Games/PetitPlanet/petitplanet.sh update` first to refresh the launcher. On Hyprland, also copy the new window rules from step 3, keeping your own `scale` setting.
+
+1. Quit HoYoPlay completely, including its tray icon, and connect your controller. In Steam, choose **Games → Add a Non-Steam Game to My Library**.
+2. Browse to the installed `~/Games/PetitPlanet/petitplanet.sh` and name the shortcut `Petit Planet`. Leave launch options blank and keep the Steam Overlay enabled. Avoid selecting a Windows `.exe` or forcing a Steam Play compatibility tool. The script already starts Proton.
+3. Under **Properties → Controller**, enable Steam Input. Open **Controller Layout → Community Layouts** and apply a keyboard and mouse layout. If none appear, try naming the shortcut `星布谷地` or use the **Keyboard (WASD) and Mouse** template.
+4. Click **Play** in Steam, then **Start Game** in HoYoPlay. If Steam still shows the game as running after you quit, exit HoYoPlay from the system tray.
+
+If the controller stays on the desktop layout, set Steam's launch options to `PETIT_WAYLAND=0 %command%` and relaunch to try XWayland. This can bring back the cutscene freeze on some NVIDIA systems. Clear the launch options to restore the default.
 
 ## Daily usage & fast updates
 

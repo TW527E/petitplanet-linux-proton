@@ -3,11 +3,11 @@
 # 在 Linux 上用 Proton 遊玩《星布谷地》（Petit Planet）
 
 > [!NOTE]
-> - 僅適用於 **Linux**，無需也不經過 Steam；Windows 直接安裝官方版本即可。
+> - 僅適用於 **Linux**。Steam 為選用，想用手把可參考[透過 Steam Input 使用手把](#透過-steam-input-使用手把)；Windows 直接安裝官方版本即可。
 > - 與米哈遊無關，本 repo 不包含任何遊戲檔案。
 > - 目前僅在 **Arch Linux（Omarchy）+ Hyprland（Wayland）+ NVIDIA RTX 3070** 實測，GNOME／KDE 與 AMD／Intel 顯卡未測試；`hypr/petitplanet.lua` 僅適用於 Hyprland。
 
-用 **umu-launcher + 固定版本 GE-Proton** 獨立執行 HoYoPlay 與《星布谷地》。執行環境與遊戲本體預設統一放在 `~/Games/PetitPlanet`，預設開啟原生 Wayland（避開 NVIDIA + XWayland 過場動畫凍結）並支援 fcitx5 中文輸入。
+用 **umu-launcher + 固定版本 GE-Proton** 執行 HoYoPlay 與《星布谷地》，可以獨立啟動，也可以從 Steam 收藏庫啟動。執行環境與遊戲本體預設統一放在 `~/Games/PetitPlanet`，預設開啟原生 Wayland（避開 NVIDIA + XWayland 過場動畫凍結）並支援 fcitx5 中文輸入。
 
 ## 快速開始
 
@@ -84,7 +84,7 @@ echo 'require("hypr.petitplanet")' >> ~/.config/hypr/hyprland.lua
 hyprctl reload && hyprctl configerrors
 ```
 
-舊版 `hyprland.conf` 大致對應 `windowrule = float, center, class:^(hyp\.exe)$` 與 `windowrule = size 1024 576, class:^(hyp\.exe)$, title:^(HoYoPlay)$`（依螢幕縮放調整尺寸）。
+舊版 `hyprland.conf` 大致對應 `windowrule = float, center, class:^(hyp\.exe|steam_app_[0-9]+)$, title:^(Dialog - )?HoYoPlay$` 與 `windowrule = size 1024 576, class:^(hyp\.exe|steam_app_[0-9]+)$, title:^(HoYoPlay)$`（依螢幕縮放調整尺寸）。
 
 ### 4. 啟動並下載遊戲
 
@@ -97,6 +97,19 @@ hyprctl reload && hyprctl configerrors
 點擊 **取得遊戲（Get Game）**，**保持預設路徑**（`C:\Program Files\HoYoPlay\games\Petit Planet Game`）不要更動——該目錄已自動符號連結到遊戲目錄（預設 `~/Games/PetitPlanet/games` 或你指定的 `--game-dir`），剩餘空間也會依實際硬碟顯示。下載完成後點 **開始遊戲（Start Game）** 即可。
 
 > 啟動記錄出現反作弊驅動 `initDriver Failed` 屬 Wine 正常現象（原神亦同），不影響遊玩。
+
+## 透過 Steam Input 使用手把
+
+Steam Input 可以把手把操作對應到鍵盤和滑鼠。從 Steam 啟動時仍沿用原本的 GE-Proton、prefix 和遊戲檔案，更新由 HoYoPlay 處理。
+
+若已安裝舊版，先執行 `~/Games/PetitPlanet/petitplanet.sh update` 更新啟動腳本。Hyprland 使用者請同步複製第 3 步的新視窗規則，保留自己的 `scale` 設定。
+
+1. 完全結束 HoYoPlay（含系統匣），接上手把。在 Steam 的「遊戲」選單選擇「新增非 Steam 遊戲至我的收藏庫」。
+2. 瀏覽並選取安裝後的 `~/Games/PetitPlanet/petitplanet.sh`，將捷徑命名為 `Petit Planet`。啟動選項留空，保持 Steam 覆蓋介面開啟。請勿選取 Windows 的 `.exe` 或強制使用 Steam Play 相容性工具，腳本已負責啟動 Proton。
+3. 在捷徑的「內容 → 控制器」啟用 Steam Input，再從控制器配置中套用社群的鍵鼠配置。找不到時，試著將捷徑改名為 `星布谷地`，或選用「鍵盤（WASD）與滑鼠」範本。
+4. 從 Steam 按「開始遊戲」，再於 HoYoPlay 點擊「開始遊戲」。結束遊戲後若 Steam 仍顯示執行中，請一併退出系統匣中的 HoYoPlay。
+
+若手把仍套用桌面配置，可在 Steam 的啟動選項填入 `PETIT_WAYLAND=0 %command%`，重開遊戲改用 XWayland。部分 NVIDIA 環境可能再次遇到過場動畫凍結，清空啟動選項即可恢復預設值。
 
 ## 日常使用與快速更新
 

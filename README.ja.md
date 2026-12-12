@@ -3,11 +3,11 @@
 # Linux で Proton を使って『星布谷地』（Petit Planet）を遊ぶ
 
 > [!NOTE]
-> - **Linux 専用**、Steam 不要です。Windows では公式インストーラをそのまま使ってください。
+> - **Linux 専用**です。Steam は任意で、コントローラーを使う場合は[Steam 入力でコントローラーを使う](#steam-入力でコントローラーを使う)をご覧ください。Windows では公式インストーラをそのまま使ってください。
 > - miHoYo とは無関係で、ゲームファイルは含まれていません。
 > - 実機確認済みは **Arch Linux（Omarchy）+ Hyprland（Wayland）+ NVIDIA RTX 3070** のみです。GNOME／KDE や AMD／Intel GPU は未確認で、`hypr/petitplanet.lua` も Hyprland 専用です。
 
-**umu-launcher + バージョン固定の GE-Proton** で、Steam の外から HoYoPlay と『星布谷地』を動かします。実行環境もゲーム本体も既定では `~/Games/PetitPlanet` にまとまり、ネイティブ Wayland（NVIDIA + XWayland のムービー後フリーズ回避）と fcitx5 入力に対応しています。
+**umu-launcher + バージョン固定の GE-Proton** で HoYoPlay と『星布谷地』を動かします。単独でも Steam ライブラリからでも起動できます。実行環境もゲーム本体も既定では `~/Games/PetitPlanet` にまとまり、ネイティブ Wayland（NVIDIA + XWayland のムービー後フリーズ回避）と fcitx5 入力に対応しています。
 
 ## クイックスタート
 
@@ -84,7 +84,7 @@ echo 'require("hypr.petitplanet")' >> ~/.config/hypr/hyprland.lua
 hyprctl reload && hyprctl configerrors
 ```
 
-旧来の `hyprland.conf` ではおおよそ `windowrule = float, center, class:^(hyp\.exe)$` と `windowrule = size 1024 576, class:^(hyp\.exe)$, title:^(HoYoPlay)$` に相当します（モニター倍率に合わせて調整）。
+旧来の `hyprland.conf` ではおおよそ `windowrule = float, center, class:^(hyp\.exe|steam_app_[0-9]+)$, title:^(Dialog - )?HoYoPlay$` と `windowrule = size 1024 576, class:^(hyp\.exe|steam_app_[0-9]+)$, title:^(HoYoPlay)$` に相当します（モニター倍率に合わせて調整）。
 
 ### 4. 起動してゲームをダウンロード
 
@@ -97,6 +97,19 @@ hyprctl reload && hyprctl configerrors
 **ゲームを入手（Get Game）** を押し、**インストール先は既定のまま**（`C:\Program Files\HoYoPlay\games\Petit Planet Game`）にしてください。すでにゲームディレクトリ（既定 `~/Games/PetitPlanet/games` または `--game-dir`）へシンボリックリンクされており、空き容量もそのまま正しく認識されます。完了後 **ゲーム開始（Start Game）** で遊べます。
 
 > ログに出るアンチチート失敗（`initDriver Failed` など）は Wine では正常で（原神と同様）、プレイに支障ありません。
+
+## Steam 入力でコントローラーを使う
+
+Steam 入力（Steam Input）でキーボードとマウスの操作をコントローラーに割り当てられます。Steam から起動しても GE-Proton、prefix、ゲームファイルは共通で、更新は引き続き HoYoPlay が行います。
+
+旧版をお使いの場合は、まず `~/Games/PetitPlanet/petitplanet.sh update` で起動スクリプトを更新してください。Hyprland ではステップ 3 の新しいウィンドウルールもコピーし、`scale` はご自分の設定を引き継いでください。
+
+1. タスクトレイの HoYoPlay も含めて完全に終了し、コントローラーを接続します。Steam の「ゲーム」から「非 Steam ゲームをマイライブラリに追加」を選びます。
+2. インストール先の `~/Games/PetitPlanet/petitplanet.sh` を選び、ショートカット名を `Petit Planet` にします。起動オプションは空欄のまま、Steam オーバーレイは有効にします。スクリプトが Proton を起動するので、Windows の `.exe` を指定したり、Steam Play の互換ツールを強制したりしないでください。
+3. 「プロパティ → コントローラー」で Steam 入力を有効にし、「コントローラーレイアウト → コミュニティレイアウト」からキーボードとマウス用のレイアウトを適用します。見つからない場合はショートカット名を `星布谷地` に変えてみるか、「キーボード（WASD）とマウス」テンプレートを使ってください。
+4. Steam で「プレイ」、HoYoPlay で「ゲーム開始」を押します。ゲームを終了しても Steam に「実行中」と表示される場合は、タスクトレイから HoYoPlay も終了してください。
+
+デスクトップレイアウトのまま切り替わらない場合は、Steam の起動オプションに `PETIT_WAYLAND=0 %command%` を入力し、XWayland で起動し直してください。NVIDIA 環境ではムービー後のフリーズが再発することがあります。起動オプションを空欄にすると既定の設定に戻ります。
 
 ## 普段の使い方と高速アップデート
 
