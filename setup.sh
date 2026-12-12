@@ -6,6 +6,9 @@
 #              [--no-desktop] [--no-install]
 set -euo pipefail
 
+# Print the highest-versioned existing path among the arguments (glob results).
+latest() { local p; for p in "$@"; do if [[ -e $p ]]; then printf '%s\n' "$p"; fi; done | sort -V | tail -n1; }
+
 # Pinned versions — bump deliberately, never "latest".
 UMU_VERSION="1.4.4"
 UMU_SHA256="eb590691841f7fad3fc3ad8fd5db4ccb87849fe7948e62b28ece7a4ee48cc851"
@@ -73,7 +76,7 @@ install -m 0755 "$REPO/petitplanet.sh" "$HOME_DIR/petitplanet.sh"
 cat > "$HOME_DIR/petitplanet.env" <<EOF
 # Written by setup.sh — edit freely.
 PETIT_GAME_DIR="$GAME_DIR"
-PETIT_PROTON="\$PETIT_HOME/runtime/$(ls "$HOME_DIR/runtime" | grep -F "$PROTON_TAG" | head -n1)"
+PETIT_PROTON="\$PETIT_HOME/runtime/$(basename "$(latest "$HOME_DIR"/runtime/*"$PROTON_TAG"*)")"
 EOF
 [[ -n "$INSTALLER" ]] && cp -f "$INSTALLER" "$HOME_DIR/installer/HoYoPlay_install.exe"
 
@@ -87,9 +90,9 @@ if [[ $DESKTOP -eq 1 ]]; then
   apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
   icons="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/256x256/apps"
   mkdir -p "$apps" "$icons"
-  ico="$(ls "$HOME_DIR"/prefix/drive_c/Program\ Files/HoYoPlay/*/ico/hyg_global.ico 2>/dev/null | sort -V | tail -n1 || true)"
+  ico="$(latest "$HOME_DIR"/prefix/drive_c/Program\ Files/HoYoPlay/*/ico/hyg_global.ico)"
   if [[ -n "$ico" ]] && command -v magick >/dev/null; then
-    magick "$ico[0]" -resize 256x256 "$icons/petitplanet.png" 2>/dev/null || true
+    magick "${ico}[0]" -resize 256x256 "$icons/petitplanet.png" 2>/dev/null || true
   fi
   sed "s|@LAUNCHER@|$HOME_DIR/petitplanet.sh|g" "$REPO/applications/petitplanet.desktop" > "$apps/petitplanet.desktop"
   command -v update-desktop-database >/dev/null && update-desktop-database "$apps" 2>/dev/null || true
