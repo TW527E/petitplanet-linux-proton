@@ -3,11 +3,11 @@
 # Playing Petit Planet (星布谷地) on Linux with Proton
 
 > [!NOTE]
-> - This project is for **Linux** only and does not use Steam. On Windows, install the official client directly.
+> - This project is for **Linux** only. Steam is optional. See [Using a controller with Steam Input](#using-a-controller-with-steam-input) for controller setup. On Windows, install the official client directly.
 > - Not affiliated with miHoYo; no game files are included in this repository.
 > - Tested only on **Arch Linux (Omarchy) + Hyprland (Wayland) + NVIDIA RTX 3070**. Other desktop environments (GNOME, KDE) and AMD/Intel GPUs are untested, and `hypr/petitplanet.lua` applies to Hyprland only.
 
-Run HoYoPlay and Petit Planet outside Steam using **umu-launcher + GE-Proton**.
+Run HoYoPlay and Petit Planet with **umu-launcher + GE-Proton**, either on their own or from your Steam library.
 
 Proton, umu, and the Wine prefix all live in one folder (`~/Games/PetitPlanet` by default), completely separate from Steam and other games. Both umu and GE-Proton are pinned and checksum-verified so a rolling update doesn't quietly break a working setup.
 
@@ -91,7 +91,7 @@ HoYoPlay is a fixed-size CEF window. If Hyprland tiles it, only the top half ren
 
 **Edit `scale` at the top of `petitplanet.lua` before reloading** to match `scale` in `hyprctl monitors`. HoYoPlay's content is always 1280×720 physical pixels, so the rule divides by `scale` for logical pixels (on my 1.25× monitor that works out to 1024×576; use `1` for unscaled).
 
-This uses Hyprland's Lua config format (what Omarchy uses). On the older `hyprland.conf`, the rough equivalent is `windowrule = float, center, class:^(hyp\.exe)$` and `windowrule = size 1024 576, class:^(hyp\.exe)$, title:^(HoYoPlay)$`—exact syntax shifts between Hyprland versions, so check the wiki if it complains.
+This uses Hyprland's Lua config format (what Omarchy uses). On the older `hyprland.conf`, the rough equivalent is `windowrule = float, center, class:^(hyp\.exe|steam_app_[0-9]+)$, title:^(Dialog - )?HoYoPlay$` and `windowrule = size 1024 576, class:^(hyp\.exe|steam_app_[0-9]+)$, title:^(HoYoPlay)$`—exact syntax shifts between Hyprland versions, so check the wiki if it complains.
 
 ### Step 4: Launch HoYoPlay and download the game
 
@@ -112,6 +112,19 @@ Don't bother trying to select another drive in Wine's file picker. That dialog e
 Click **Start Game** once the download finishes.
 
 You'll see anti-cheat kernel driver errors like `initDriver Failed` in the logs. Wine can't load Windows kernel drivers; Genshin throws the same error and plays fine.
+
+## Using a controller with Steam Input
+
+Steam Input maps controller buttons and sticks to keyboard and mouse actions. The Steam shortcut uses the same GE-Proton build, prefix, and game files. HoYoPlay still handles updates.
+
+If you installed an older version, run `install -m 0755 petitplanet.sh ~/Games/PetitPlanet/petitplanet.sh` from the updated repo. Adjust the destination if you used `--home`. On Hyprland, update the window rules from step 3 as well, keeping your own `scale` setting.
+
+1. Quit HoYoPlay completely, including its tray icon, and connect your controller. In Steam, choose **Games → Add a Non-Steam Game to My Library**.
+2. Browse to the installed `~/Games/PetitPlanet/petitplanet.sh` and name the shortcut `Petit Planet`. Leave launch options blank and keep the Steam Overlay enabled. Avoid selecting a Windows `.exe` or forcing a Steam Play compatibility tool. The script already starts Proton.
+3. Under **Properties → Controller**, enable Steam Input. Open **Controller Layout → Community Layouts** and apply a keyboard and mouse layout. If none appear, try naming the shortcut `星布谷地` or use the **Keyboard (WASD) and Mouse** template.
+4. Click **Play** in Steam, then **Start Game** in HoYoPlay. If Steam still shows the game as running after you quit, exit HoYoPlay from the system tray.
+
+If the controller stays on the desktop layout, set Steam's launch options to `PETIT_WAYLAND=0 %command%` and relaunch to try XWayland. This can bring back the cutscene freeze on some NVIDIA systems. Clear the launch options to restore the default.
 
 ## Day-to-day usage
 
@@ -136,7 +149,7 @@ For debugging, prepend `UMU_LOG=debug` or `PROTON_LOG=1`; logs land in `~/Games/
 
 ### Why umu-launcher and a pinned GE-Proton
 
-[umu-launcher](https://github.com/Open-Wine-Components/umu-launcher) runs Proton inside the Steam Linux Runtime container (pressure-vessel). You get essentially the same runtime as Steam without having Steam open, and you control the prefix and Proton version yourself. System Wine on Arch shifts every rolling update, and adding a non-Steam game mixes everything into Steam's compatdata—a single self-contained folder is much less messy.
+[umu-launcher](https://github.com/Open-Wine-Components/umu-launcher) runs Proton inside the Steam Linux Runtime container (pressure-vessel). You get essentially the same runtime as Steam without having Steam open. Even if you add the script to your Steam library, you keep control of the Proton version and the prefix stays separate from Steam's compatdata.
 
 GE-Proton ships extra game fixes and media codecs, and `umu-run winetricks` expects it. Pinning versions keeps a working combo from breaking out of nowhere. When you want to upgrade, rerun `setup.sh --proton <tag>`; the old build stays in `runtime/` so you can revert `PETIT_PROTON` in `petitplanet.env` if anything regresses.
 

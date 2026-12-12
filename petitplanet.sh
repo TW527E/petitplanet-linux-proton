@@ -23,7 +23,11 @@ PETIT_PROTON="${PETIT_PROTON:-$(ls -d "$PETIT_HOME"/runtime/GE-Proton* 2>/dev/nu
 
 export WINEPREFIX="$PETIT_HOME/prefix"      # umu/Proton compatdata; pfx is a link back to itself
 export PROTONPATH="$PETIT_PROTON"
+# umu derives SteamGameId from GAMEID. Keep the full shortcut ID for Steam Input.
 export GAMEID="umu-0"
+if [[ ${SteamGameId:-} =~ ^[0-9]+$ ]]; then
+  GAMEID="umu-$SteamGameId"
+fi
 export STORE="none"
 export PROTON_ENABLE_NVAPI=1                # NVIDIA: DLSS / Reflex
 export PROTON_LOG_DIR="$PETIT_HOME/logs"

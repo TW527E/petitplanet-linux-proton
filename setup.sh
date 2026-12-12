@@ -101,6 +101,7 @@ cat <<EOF
 Environment : $HOME_DIR
 Game data   : $GAME_DIR
 Start       : $HOME_DIR/petitplanet.sh   (or "Petit Planet" in the app launcher)
+Steam Input : add "$HOME_DIR/petitplanet.sh" as a non-Steam game named "Petit Planet" (leave compatibility off)
 
 Hyprland users: add the window rules from hypr/petitplanet.lua (see README).
 EOF
