@@ -2,9 +2,10 @@
 # Petit Planet (星布谷地) — self-contained Proton launcher
 #
 # Everything lives in $PETIT_HOME: a pinned umu + GE-Proton and a dedicated
-# prefix. The game itself goes to $PETIT_GAME_DIR (can be another drive).
+# prefix. The game itself goes to $PETIT_GAME_DIR (default: $PETIT_HOME/games).
 #
 #   petitplanet.sh                 start HoYoPlay (installs it first if needed)
+#   petitplanet.sh update          pull repo updates and refresh launcher/runtime
 #   petitplanet.sh install [exe]   install / reinstall HoYoPlay from the official installer
 #   petitplanet.sh run <exe> …     run any exe inside this prefix
 #   petitplanet.sh tricks <verb>…  run winetricks inside this prefix
@@ -24,10 +25,52 @@ hyp_version() {
   done | sort -V | tail -n1
 }
 
+ALLOW_ROOT="${PETIT_ALLOW_ROOT:-0}"
+if [[ "${1:-}" == "--allow-root" ]]; then
+  ALLOW_ROOT=1
+  shift
+fi
+
 SELF="$(readlink -f "$0")"
-PETIT_HOME="${PETIT_HOME:-$(cd "$(dirname "$SELF")" && pwd)}"
+PETIT_HOME="${PETIT_HOME:-${SELF%/*}}"
+_override_game_dir="${PETIT_GAME_DIR:-}"
+_override_proton="${PETIT_PROTON:-}"
+_override_repo="${PETIT_REPO:-}"
 # shellcheck source=/dev/null  # written by setup.sh at install time
 [[ -f "$PETIT_HOME/petitplanet.env" ]] && source "$PETIT_HOME/petitplanet.env"
+[[ -n "$_override_game_dir" ]] && PETIT_GAME_DIR="$_override_game_dir"
+[[ -n "$_override_proton" ]] && PETIT_PROTON="$_override_proton"
+[[ -n "$_override_repo" ]] && PETIT_REPO="$_override_repo"
+if [[ "$ALLOW_ROOT" == 1 ]]; then
+  PETIT_ALLOW_ROOT=1
+fi
+
+die() { echo "petitplanet: $*" >&2; exit 1; }
+
+if [[ $EUID -eq 0 && "${PETIT_ALLOW_ROOT:-0}" != 1 ]]; then
+  cat >&2 <<EOF
+petitplanet: running as root (HOME=$HOME) is not recommended — Wine/Proton and umu
+are meant to run as a regular user, and root runs will store runtime data under $HOME.
+Re-run without sudo, or pass --allow-root (or set PETIT_ALLOW_ROOT=1) to continue anyway.
+EOF
+  exit 1
+fi
+
+update_self() {
+  local repo="${PETIT_REPO:-}"
+  [[ -n "$repo" && -f "$repo/setup.sh" ]] \
+    || die "repo path not set or missing; run 'git pull && ./setup.sh --update' from your cloned repo (or set PETIT_REPO)"
+  if command -v git >/dev/null && git -C "$repo" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    echo "updating repo: $repo"
+    git -C "$repo" pull --ff-only
+  fi
+  exec env PETIT_ALLOW_ROOT="${PETIT_ALLOW_ROOT:-0}" "$repo/setup.sh" --update --home "$PETIT_HOME" "$@"
+}
+
+if [[ "${1:-}" == "update" ]]; then
+  shift
+  update_self "$@"
+fi
 
 PETIT_GAME_DIR="${PETIT_GAME_DIR:-$PETIT_HOME/games}"
 PETIT_INSTALLER="${PETIT_INSTALLER:-$PETIT_HOME/installer/HoYoPlay_install.exe}"
@@ -57,21 +100,20 @@ WINESERVER="$PROTONPATH/files/bin/wineserver"
 HYP_DIR="$WINEPREFIX/drive_c/Program Files/HoYoPlay"
 HYP_WIN='C:\Program Files\HoYoPlay'
 
-die() { echo "petitplanet: $*" >&2; exit 1; }
 [[ -x "$UMU" && -n "$PROTONPATH" && -x "$WINE" ]] || die "runtime incomplete, run setup.sh first"
 
 # HoYoPlay installs games to C:\Program Files\HoYoPlay\games by default.
 # Make that a link to $PETIT_GAME_DIR so "Get Game" with the default path
-# lands on the other drive.
+# lands in $PETIT_GAME_DIR (even if it is on another drive).
 link_game_dir() {
-  mkdir -p "$PETIT_GAME_DIR"
+  [[ -d "$PETIT_GAME_DIR" ]] || mkdir -p "$PETIT_GAME_DIR"
   [[ -d "$HYP_DIR" ]] || return 0
   local link="$HYP_DIR/games"
   if [[ -e "$link" && ! -L "$link" ]]; then
     echo "petitplanet: warning: $link is a real directory, games will not go to $PETIT_GAME_DIR" >&2
     return 0
   fi
-  [[ "$(readlink "$link" 2>/dev/null)" == "$PETIT_GAME_DIR" ]] || ln -sfn "$PETIT_GAME_DIR" "$link"
+  [[ -L "$link" && "$(readlink "$link" 2>/dev/null || true)" == "$PETIT_GAME_DIR" ]] || ln -sfn "$PETIT_GAME_DIR" "$link"
 }
 
 # The official installer fails to unpack under Wine ("Failed to unzip file"),
@@ -112,9 +154,12 @@ case "${1:-}" in
     exec "$UMU" "$HYP_DIR/launcher.exe"
     ;;
   info)
-    printf 'PETIT_HOME     %s\nPETIT_GAME_DIR %s\nProton         %s\numu            %s\nHoYoPlay       %s\nWayland        %s\n' \
-      "$PETIT_HOME" "$PETIT_GAME_DIR" "$(cat "$PROTONPATH/version" 2>/dev/null)" \
-      "$("$UMU" --version 2>&1 | head -n1)" \
+    umu_ver="$("$UMU" --version 2>&1 || true)"
+    umu_ver="${umu_ver%%$'\n'*}"
+    printf 'PETIT_HOME     %s\nPETIT_GAME_DIR %s\nPETIT_REPO     %s\nProton         %s\numu            %s\nHoYoPlay       %s\nWayland        %s\n' \
+      "$PETIT_HOME" "$PETIT_GAME_DIR" "${PETIT_REPO:-not set}" \
+      "$(cat "$PROTONPATH/version" 2>/dev/null || echo unknown)" \
+      "$umu_ver" \
       "$(v="$(hyp_version "$HYP_DIR")"; echo "${v:-not installed}")" \
       "$([[ "${PROTON_ENABLE_WAYLAND:-0}" == 1 ]] && echo "native (IME=${WAYLANDDRV_IME:-0})" || echo XWayland)"
     ;;
@@ -123,5 +168,5 @@ case "${1:-}" in
     link_game_dir
     exec "$UMU" "$HYP_DIR/launcher.exe"
     ;;
-  *) die "usage: $0 [install [exe]|run <exe>|tricks <verb>|kill|trace|info]" ;;
+  *) die "usage: $0 [--allow-root] [update|install [exe]|run <exe>|tricks <verb>|kill|trace|info]" ;;
 esac

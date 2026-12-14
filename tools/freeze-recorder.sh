@@ -4,8 +4,11 @@
 # whether its render thread is still burning CPU / the GPU is busy.
 #   tools/freeze-recorder.sh [outfile]      (Ctrl+C to stop)
 set -u
+command -v socat >/dev/null || { echo "freeze-recorder: missing dependency: socat" >&2; exit 1; }
+command -v jq >/dev/null || { echo "freeze-recorder: missing dependency: jq" >&2; exit 1; }
 OUT="${1:-$HOME/Games/PetitPlanet/logs/freeze-$(date +%Y%m%d-%H%M%S).log}"
-SOCK="$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock"
+SOCK="${XDG_RUNTIME_DIR:-}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-}/.socket2.sock"
+[[ -S "$SOCK" ]] || { echo "freeze-recorder: Hyprland socket not found: $SOCK" >&2; exit 1; }
 mkdir -p "$(dirname "$OUT")"
 echo "recording to $OUT"
 
