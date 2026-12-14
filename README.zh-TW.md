@@ -11,6 +11,25 @@
 
 ## 快速開始
 
+<details>
+<summary>懶得自己裝？把這段提示詞貼給 AI 代理（Claude Code、Codex 等）</summary>
+
+AI 代理需要能在你的電腦上執行指令。官方安裝檔請先自己從官網下載，代理只負責後面的步驟：
+
+```text
+請依照 https://github.com/TW527E/petitplanet-linux-proton 的 README，在這台 Linux 電腦上幫我安裝《星布谷地》的 Proton 環境。
+
+1. 先讀完 README，確認系統是 x86_64、有 Vulkan 驅動，家目錄所在硬碟至少有 1.5 GB、遊戲目錄至少有 50 GB 空間。
+2. 依 README 安裝相依套件。需要 sudo 的指令先列出來，等我同意再執行。
+3. 把 repo clone 到 ~/Projects/petitplanet-linux-proton。
+4. 在 ~/Downloads 找 PetitPlanet_install_*.exe。找不到就停下來問我，不要從其他來源下載。
+5. 問我遊戲要不要放在其他硬碟（--game-dir），再以一般使用者執行 setup.sh，絕對不要用 sudo 執行 setup.sh。
+6. 如果我用 Hyprland，依 README 第 3 步加入視窗規則，scale 讀 hyprctl monitors 的值，改完執行 hyprctl reload && hyprctl configerrors。
+7. 執行 ~/Games/PetitPlanet/petitplanet.sh info 確認環境，最後告訴我執行過哪些指令、哪些用了 sudo，以及接下來要在 HoYoPlay 裡點什麼。
+```
+
+</details>
+
 ### 1. 準備相依套件、安裝檔與 repo
 
 需要 x86_64 Linux + Vulkan 驅動，預留約 1.5 GB（環境）+ 50 GB（遊戲）空間。可選裝 `pigz` 加速解壓、`imagemagick` 產生選單圖示：
