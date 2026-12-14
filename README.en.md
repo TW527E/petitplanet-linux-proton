@@ -121,6 +121,7 @@ The only shared folder outside is `~/.local/share/umu/steamrt4` (~300 MB, Steam 
 |---|---|---|
 | Installer says `Failed to unzip file` | Official installer fails to unpack under Wine | Use `petitplanet.sh install` (`setup.sh` already does) |
 | HoYoPlay only renders top half / bottom black strip | Tiled window, or extra 30 px caption under Wayland | Add Step 3 Hyprland rules, match `scale`, restart HoYoPlay |
+| Game closes a few seconds after **Start Game**; crash log says `GetGfxDevicePtr() returns nullptr` | The protection module (`mhypbase.dll`) crashes when `umu.exe` launches the game | Update the launcher (`petitplanet.sh update`); it now sets `UMU_USE_STEAM=1` |
 | Freezes after cutscenes until switching workspaces | Running on XWayland | Run `petitplanet.sh info` and check for `native` (and no `PETIT_WAYLAND=0`) |
 | Can't type CJK in game | IME off or fcitx5 not running | Check `petitplanet.sh info` shows `IME=1` and fcitx5 is running |
 | No IME candidate box, or stuck top-left | Hyprland hides fullscreen IME popups; game omits coordinates | See [Known limitations](#known-limitations) |
