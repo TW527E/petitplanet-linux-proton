@@ -11,6 +11,25 @@ Run HoYoPlay and Petit Planet outside Steam using **umu-launcher + a pinned GE-P
 
 ## Quick start
 
+<details>
+<summary>Want an AI agent to do it? Paste this prompt into Claude Code, Codex, or similar</summary>
+
+The agent needs to be able to run commands on your machine. Download the official installer from the website yourself first; the agent handles the rest:
+
+```text
+Following the README at https://github.com/TW527E/petitplanet-linux-proton, install the Proton environment for Petit Planet (星布谷地) on this Linux machine.
+
+1. Read the whole README first. Check that the system is x86_64 with a Vulkan driver, and that there is at least 1.5 GB free for the home directory and 50 GB for the game directory.
+2. Install the dependencies listed in the README. List any command that needs sudo and wait for my approval before running it.
+3. Clone the repo to ~/Projects/petitplanet-linux-proton.
+4. Look for PetitPlanet_install_*.exe in ~/Downloads. If it isn't there, stop and ask me. Do not download it from any other source.
+5. Ask me whether the game should go on another drive (--game-dir), then run setup.sh as my regular user. Never run setup.sh with sudo.
+6. If I use Hyprland, add the window rules from step 3 of the README, set scale from hyprctl monitors, then run hyprctl reload && hyprctl configerrors.
+7. Run ~/Games/PetitPlanet/petitplanet.sh info to check the setup. Finally, tell me which commands you ran, which ones used sudo, and what I need to click next in HoYoPlay.
+```
+
+</details>
+
 ### 1. Dependencies, installer, and repo
 
 Requires x86_64 Linux with a Vulkan driver, ~1.5 GB for the environment, and 50 GB+ for the game. Optional: `pigz` for faster extraction, `imagemagick` for the menu icon.

@@ -11,6 +11,25 @@
 
 ## クイックスタート
 
+<details>
+<summary>AI エージェントに任せたい場合は、このプロンプトを Claude Code や Codex などに貼り付けてください</summary>
+
+エージェントがお使いの PC でコマンドを実行できる必要があります。公式インストーラは先に公式サイトからご自身でダウンロードしてください。残りの手順はエージェントが行います：
+
+```text
+https://github.com/TW527E/petitplanet-linux-proton の README に従って、この Linux PC に『星布谷地』の Proton 環境をインストールしてください。
+
+1. まず README を最後まで読み、x86_64 で Vulkan ドライバがあること、ホームディレクトリのドライブに 1.5 GB 以上、ゲームの保存先に 50 GB 以上の空きがあることを確認してください。
+2. README に従って依存パッケージをインストールしてください。sudo が必要なコマンドは先に一覧で示し、私の許可を得てから実行してください。
+3. リポジトリを ~/Projects/petitplanet-linux-proton に clone してください。
+4. ~/Downloads から PetitPlanet_install_*.exe を探してください。見つからなければ止めて私に聞いてください。他の入手先からはダウンロードしないでください。
+5. ゲームを別ドライブに置くか（--game-dir）を私に確認してから、一般ユーザーとして setup.sh を実行してください。setup.sh は絶対に sudo で実行しないでください。
+6. Hyprland を使っている場合は README のステップ 3 に従ってウィンドウルールを追加し、scale は hyprctl monitors の値に合わせ、最後に hyprctl reload && hyprctl configerrors を実行してください。
+7. ~/Games/PetitPlanet/petitplanet.sh info で環境を確認し、実行したコマンド、sudo を使ったコマンド、HoYoPlay で次に何をクリックすればよいかを教えてください。
+```
+
+</details>
+
 ### 1. 依存パッケージ・インストーラ・リポジトリの用意
 
 x86_64 Linux + Vulkan ドライバ、空き容量 約 1.5 GB（環境）+ 50 GB 以上（ゲーム本体）が必要です。`pigz`（高速展開）と `imagemagick`（メニューアイコン生成）は任意です。
