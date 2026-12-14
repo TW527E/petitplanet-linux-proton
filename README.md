@@ -3,11 +3,11 @@
 # 在 Linux 上用 Proton 游玩《星布谷地》（Petit Planet）
 
 > [!NOTE]
-> - 仅适用于 **Linux**，无需也不经过 Steam；Windows 直接安装官方版本即可。
+> - 仅适用于 **Linux**。Steam 为可选项，想用手柄可参考[通过 Steam 输入使用手柄](#通过-steam-输入使用手柄)；Windows 直接安装官方版本即可。
 > - 与米哈游无关，本 repo 不包含任何游戏文件。
 > - 目前仅在 **Arch Linux（Omarchy）+ Hyprland（Wayland）+ NVIDIA RTX 3070** 实测，GNOME／KDE 与 AMD／Intel 显卡未测试；`hypr/petitplanet.lua` 仅适用于 Hyprland。
 
-用 **umu-launcher + 固定版本 GE-Proton** 独立运行 HoYoPlay 与《星布谷地》。运行环境与游戏本体默认统一放在 `~/Games/PetitPlanet`，默认开启原生 Wayland（避开 NVIDIA + XWayland 过场动画冻结）并支持 fcitx5 中文输入。
+用 **umu-launcher + 固定版本 GE-Proton** 运行 HoYoPlay 与《星布谷地》，可以独立启动，也可以从 Steam 库启动。运行环境与游戏本体默认统一放在 `~/Games/PetitPlanet`，默认开启原生 Wayland（避开 NVIDIA + XWayland 过场动画冻结）并支持 fcitx5 中文输入。
 
 ## 快速开始
 
@@ -84,7 +84,7 @@ echo 'require("hypr.petitplanet")' >> ~/.config/hypr/hyprland.lua
 hyprctl reload && hyprctl configerrors
 ```
 
-旧版 `hyprland.conf` 大致对应 `windowrule = float, center, class:^(hyp\.exe)$` 与 `windowrule = size 1024 576, class:^(hyp\.exe)$, title:^(HoYoPlay)$`（按屏幕缩放调整尺寸）。
+旧版 `hyprland.conf` 大致对应 `windowrule = float, center, class:^(hyp\.exe|steam_app_[0-9]+)$, title:^(Dialog - )?HoYoPlay$` 与 `windowrule = size 1024 576, class:^(hyp\.exe|steam_app_[0-9]+)$, title:^(HoYoPlay)$`（按屏幕缩放调整尺寸）。
 
 ### 4. 启动并下载游戏
 
@@ -97,6 +97,24 @@ hyprctl reload && hyprctl configerrors
 点击 **获取游戏（Get Game）**，**保持默认路径**（`C:\Program Files\HoYoPlay\games\Petit Planet Game`）不要改动——该目录已自动符号链接到游戏目录（默认 `~/Games/PetitPlanet/games` 或你指定的 `--game-dir`），剩余空间也会按实际硬盘显示。下载完成后点 **开始游戏（Start Game）** 即可。
 
 > 启动日志出现反作弊驱动 `initDriver Failed` 属 Wine 正常现象（原神亦同），不影响游玩。
+
+## 通过 Steam 输入使用手柄
+
+Steam 输入（Steam Input）可以把手柄操作映射到键盘和鼠标。从 Steam 启动时仍沿用原来的 GE-Proton、prefix 和游戏文件，更新由 HoYoPlay 处理。
+
+> [!IMPORTANT]
+> - **从 Steam 启动时，游戏会改用 XWayland，而不是原生 Wayland。** Steam 只有在看到游戏窗口获得焦点时才会套用快捷方式的手柄布局，但它看不到原生 Wayland 窗口。在原生 Wayland 下，手柄会一直停留在桌面布局，在游戏里没有反应。`petitplanet.sh` 会自动检测是否从 Steam 启动并切换。
+> - 部分 NVIDIA 环境可能会再次遇到过场动画后冻结，切换一下 workspace 即可恢复。如果仍想强制使用原生 Wayland，可在启动选项填入 `PETIT_WAYLAND=1 %command%`，但手柄在游戏中就会失效。
+
+如果已安装旧版，先运行 `~/Games/PetitPlanet/petitplanet.sh update` 更新启动脚本。Hyprland 用户请同步复制第 3 步的新窗口规则，保留自己的 `scale` 设置。
+
+1. 完全退出 HoYoPlay（包括系统托盘），连接手柄。在 Steam 的「游戏」菜单中选择「添加非 Steam 游戏到我的库」。
+2. 浏览并选择安装后的 `~/Games/PetitPlanet/petitplanet.sh`，点击「添加所选程序」。看不到隐藏文件夹时，可以直接输入路径。
+3. 在新出现的快捷方式上点右键，打开「属性」。将名称改为 `Petit Planet`，启动选项留空。请勿强制使用 Steam Play 兼容性工具，脚本已负责启动 Proton。Steam 输入不需要 Steam 界面（Overlay）。
+4. 在「控制器」中启用 Steam 输入。在控制器布局中打开「模板」，选择「键盘（WASD）和鼠标」，再按习惯调整按键。搜索游戏名称时列出的只是挂着快捷方式名称的同一批内置模板。
+5. 从 Steam 点击「开始游戏」，再在 HoYoPlay 中点击「开始游戏」。退出游戏后如果 Steam 仍显示运行中，请一并退出系统托盘中的 HoYoPlay。
+
+之后要调整布局，可以点游戏库页面上的手柄图标。它会打开独立窗口，游戏运行中也能修改。
 
 ## 日常使用与快速更新
 
@@ -141,7 +159,7 @@ $P trace              # 记录 Wine 焦点／窗口日志并启动
 | 安装提示 `Failed to unzip file` | 官方安装程序在 Wine 下解压失败 | 使用 `petitplanet.sh install`（`setup.sh` 默认已采用） |
 | HoYoPlay 只画上半部／底部多黑边 | 窗口被平铺，或 Wayland 下多出 30 px 标题栏区 | 加入第 3 步 Hyprland 规则、确认 `scale` 并重开 HoYoPlay |
 | 点击「开始游戏」几秒后闪退，崩溃日志显示 `GetGfxDevicePtr() returns nullptr` | 由 `umu.exe` 启动时，保护模块（`mhypbase.dll`）会崩溃 | 运行 `petitplanet.sh update` 更新启动脚本（已设置 `UMU_USE_STEAM=1`） |
-| 过场动画结束后画面冻结，切 workspace 恢复 | 跑在 XWayland 下 | 运行 `petitplanet.sh info` 确认显示 `native`（未设 `PETIT_WAYLAND=0` 且在 Wayland 会话中） |
+| 过场动画结束后画面冻结，切 workspace 恢复 | 跑在 XWayland 下 | 运行 `petitplanet.sh info` 确认显示 `native`（未设 `PETIT_WAYLAND=0` 且在 Wayland 会话中）。从 Steam 启动时会刻意改用 XWayland，见[通过 Steam 输入使用手柄](#通过-steam-输入使用手柄) |
 | 游戏内打不出中文 | IME 未开启或 fcitx5 未运行 | 确认 `petitplanet.sh info` 显示 `IME=1` 且 fcitx5 运行中 |
 | 看不到输入法候选框，或固定在左上角 | Hyprland 全屏不绘 IME 弹窗；游戏不报告光标坐标 | 见下方[已知限制](#已知限制) |
 | 安装路径选不到其他硬盘 | Wine 对话框无法选空文件夹 | 保持默认路径，用 `setup.sh --game-dir` 符号链接即可 |

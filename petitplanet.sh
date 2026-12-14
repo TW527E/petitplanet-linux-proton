@@ -78,7 +78,11 @@ PETIT_PROTON="${PETIT_PROTON:-$(latest "$PETIT_HOME"/runtime/GE-Proton*)}"
 
 export WINEPREFIX="$PETIT_HOME/prefix"      # umu/Proton compatdata; pfx is a link back to itself
 export PROTONPATH="$PETIT_PROTON"
+# umu derives SteamGameId from GAMEID. Keep the full shortcut ID for Steam Input.
 export GAMEID="umu-0"
+if [[ ${SteamGameId:-} =~ ^[0-9]+$ ]]; then
+  GAMEID="umu-$SteamGameId"
+fi
 export STORE="none"
 export PROTON_ENABLE_NVAPI=1                # NVIDIA: DLSS / Reflex
 export PROTON_LOG_DIR="$PETIT_HOME/logs"
@@ -90,6 +94,12 @@ export UMU_USE_STEAM=1
 # game's DXVK swapchain can stall after cutscenes until the window is hidden
 # and shown again (e.g. by switching workspaces); presenting straight to the
 # Wayland compositor avoids that path. PETIT_WAYLAND=0 falls back to XWayland.
+# Steam only applies a shortcut's Steam Input layout while it sees the game
+# window focused, and it cannot see native Wayland windows. Launched from Steam,
+# default to XWayland; PETIT_WAYLAND=1 in the launch options overrides this.
+if [[ -z ${PETIT_WAYLAND:-} && ${SteamGameId:-} =~ ^[1-9][0-9]*$ ]]; then
+  PETIT_WAYLAND=0
+fi
 if [[ "${PETIT_WAYLAND:-1}" == 1 && -n "${WAYLAND_DISPLAY:-}" ]]; then
   export PROTON_ENABLE_WAYLAND=1
   # Host input methods (fcitx5/ibus) via zwp_text_input_v3 — opt-in in winewayland.

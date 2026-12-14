@@ -3,11 +3,11 @@
 # Linux で Proton を使って『星布谷地』（Petit Planet）を遊ぶ
 
 > [!NOTE]
-> - **Linux 専用**、Steam 不要です。Windows では公式インストーラをそのまま使ってください。
+> - **Linux 専用**です。Steam は任意で、コントローラーを使う場合は[Steam 入力でコントローラーを使う](#steam-入力でコントローラーを使う)をご覧ください。Windows では公式インストーラをそのまま使ってください。
 > - miHoYo とは無関係で、ゲームファイルは含まれていません。
 > - 実機確認済みは **Arch Linux（Omarchy）+ Hyprland（Wayland）+ NVIDIA RTX 3070** のみです。GNOME／KDE や AMD／Intel GPU は未確認で、`hypr/petitplanet.lua` も Hyprland 専用です。
 
-**umu-launcher + バージョン固定の GE-Proton** で、Steam の外から HoYoPlay と『星布谷地』を動かします。実行環境もゲーム本体も既定では `~/Games/PetitPlanet` にまとまり、ネイティブ Wayland（NVIDIA + XWayland のムービー後フリーズ回避）と fcitx5 入力に対応しています。
+**umu-launcher + バージョン固定の GE-Proton** で HoYoPlay と『星布谷地』を動かします。単独でも Steam ライブラリからでも起動できます。実行環境もゲーム本体も既定では `~/Games/PetitPlanet` にまとまり、ネイティブ Wayland（NVIDIA + XWayland のムービー後フリーズ回避）と fcitx5 入力に対応しています。
 
 ## クイックスタート
 
@@ -84,7 +84,7 @@ echo 'require("hypr.petitplanet")' >> ~/.config/hypr/hyprland.lua
 hyprctl reload && hyprctl configerrors
 ```
 
-旧来の `hyprland.conf` ではおおよそ `windowrule = float, center, class:^(hyp\.exe)$` と `windowrule = size 1024 576, class:^(hyp\.exe)$, title:^(HoYoPlay)$` に相当します（モニター倍率に合わせて調整）。
+旧来の `hyprland.conf` ではおおよそ `windowrule = float, center, class:^(hyp\.exe|steam_app_[0-9]+)$, title:^(Dialog - )?HoYoPlay$` と `windowrule = size 1024 576, class:^(hyp\.exe|steam_app_[0-9]+)$, title:^(HoYoPlay)$` に相当します（モニター倍率に合わせて調整）。
 
 ### 4. 起動してゲームをダウンロード
 
@@ -97,6 +97,24 @@ hyprctl reload && hyprctl configerrors
 **ゲームを入手（Get Game）** を押し、**インストール先は既定のまま**（`C:\Program Files\HoYoPlay\games\Petit Planet Game`）にしてください。すでにゲームディレクトリ（既定 `~/Games/PetitPlanet/games` または `--game-dir`）へシンボリックリンクされており、空き容量もそのまま正しく認識されます。完了後 **ゲーム開始（Start Game）** で遊べます。
 
 > ログに出るアンチチート失敗（`initDriver Failed` など）は Wine では正常で（原神と同様）、プレイに支障ありません。
+
+## Steam 入力でコントローラーを使う
+
+Steam 入力（Steam Input）でキーボードとマウスの操作をコントローラーに割り当てられます。Steam から起動しても GE-Proton、prefix、ゲームファイルは共通で、更新は引き続き HoYoPlay が行います。
+
+> [!IMPORTANT]
+> - **Steam から起動すると、ゲームはネイティブ Wayland ではなく XWayland で動きます。** Steam はゲームウィンドウにフォーカスがあると認識したときだけショートカットのコントローラーレイアウトを適用しますが、ネイティブ Wayland のウィンドウは認識できません。ネイティブ Wayland のままだとデスクトップレイアウトから切り替わらず、ゲーム内でコントローラーが反応しません。`petitplanet.sh` が Steam からの起動を検出して自動で切り替えます。
+> - NVIDIA 環境ではムービー後のフリーズが再発することがあります。ワークスペースを切り替えて戻ると復帰します。それでもネイティブ Wayland を使いたい場合は起動オプションに `PETIT_WAYLAND=1 %command%` を入力してください。ただしゲーム内でコントローラーは効かなくなります。
+
+旧版をお使いの場合は、まず `~/Games/PetitPlanet/petitplanet.sh update` で起動スクリプトを更新してください。Hyprland ではステップ 3 の新しいウィンドウルールもコピーし、`scale` はご自分の設定を引き継いでください。
+
+1. タスクトレイの HoYoPlay も含めて完全に終了し、コントローラーを接続します。Steam の「ゲーム」から「非 Steam ゲームをマイライブラリに追加」を選びます。
+2. インストール先の `~/Games/PetitPlanet/petitplanet.sh` を選び、「選択したプログラムを追加」を押します。隠しフォルダが表示されない場合はパスを直接入力してください。
+3. 追加されたショートカットを右クリックして「プロパティ」を開き、名前を `Petit Planet` に変え、起動オプションは空欄のままにします。スクリプトが Proton を起動するので、Steam Play の互換ツールは強制しないでください。Steam 入力に Steam オーバーレイは不要です。
+4. 「コントローラー」で Steam 入力を有効にし、コントローラーレイアウトの「テンプレート」から「キーボード（WASD）とマウス」を選んで、ボタンを好みに調整します。ゲーム名で検索しても、ショートカット名の付いた同じ組み込みテンプレートが並ぶだけです。
+5. Steam で「プレイ」、HoYoPlay で「ゲーム開始」を押します。ゲームを終了しても Steam に「実行中」と表示される場合は、タスクトレイから HoYoPlay も終了してください。
+
+あとからレイアウトを変える場合は、ライブラリのゲームページにあるコントローラーアイコンから開けます。別ウィンドウで開くので、ゲーム起動中でも変更できます。
 
 ## 普段の使い方と高速アップデート
 
@@ -141,7 +159,7 @@ $P trace              # Wine のフォーカス／ウィンドウログ付きで
 | `Failed to unzip file` が出る | 公式インストーラの展開が Wine 上で失敗 | `petitplanet.sh install` を使う（`setup.sh` は最初からこれ） |
 | HoYoPlay が崩れる／下に黒い帯が出る | タイル表示、または Wayland で 30 px 高い | 手順 3 の Hyprland ルールを入れ `scale` を合わせて再起動 |
 | 「ゲーム開始」の数秒後に落ち、クラッシュログに `GetGfxDevicePtr() returns nullptr` と出る | `umu.exe` から起動すると保護モジュール（`mhypbase.dll`）が落ちる | `petitplanet.sh update` で起動スクリプトを更新（`UMU_USE_STEAM=1` を設定済み） |
-| ムービー後に止まりワークスペース切替で直る | XWayland で動いている | `petitplanet.sh info` で `native` を確認（`PETIT_WAYLAND=0` 未指定） |
+| ムービー後に止まりワークスペース切替で直る | XWayland で動いている | `petitplanet.sh info` で `native` を確認（`PETIT_WAYLAND=0` 未指定）。Steam から起動した場合は意図的に XWayland になります（[Steam 入力](#steam-入力でコントローラーを使う)を参照） |
 | ゲーム内で日本語・中国語が打てない | IME オフまたは fcitx5 未起動 | `petitplanet.sh info` の `IME=1` と fcitx5 起動を確認 |
 | 候補ウィンドウが出ない／左上に固定 | Hyprland の仕様＋ゲーム側が座標を返さない | 下の[既知の制限](#既知の制限)を参照 |
 | 別ドライブが選べない | Wine のダイアログが空フォルダ非対応 | 既定パスのままにし、`setup.sh --game-dir` でリンクする |
