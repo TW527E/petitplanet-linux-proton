@@ -121,6 +121,7 @@ $P trace              # Wine のフォーカス／ウィンドウログ付きで
 |---|---|---|
 | `Failed to unzip file` が出る | 公式インストーラの展開が Wine 上で失敗 | `petitplanet.sh install` を使う（`setup.sh` は最初からこれ） |
 | HoYoPlay が崩れる／下に黒い帯が出る | タイル表示、または Wayland で 30 px 高い | 手順 3 の Hyprland ルールを入れ `scale` を合わせて再起動 |
+| 「ゲーム開始」の数秒後に落ち、クラッシュログに `GetGfxDevicePtr() returns nullptr` と出る | `umu.exe` から起動すると保護モジュール（`mhypbase.dll`）が落ちる | `petitplanet.sh update` で起動スクリプトを更新（`UMU_USE_STEAM=1` を設定済み） |
 | ムービー後に止まりワークスペース切替で直る | XWayland で動いている | `petitplanet.sh info` で `native` を確認（`PETIT_WAYLAND=0` 未指定） |
 | ゲーム内で日本語・中国語が打てない | IME オフまたは fcitx5 未起動 | `petitplanet.sh info` の `IME=1` と fcitx5 起動を確認 |
 | 候補ウィンドウが出ない／左上に固定 | Hyprland の仕様＋ゲーム側が座標を返さない | 下の[既知の制限](#既知の制限)を参照 |

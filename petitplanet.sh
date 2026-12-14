@@ -82,6 +82,10 @@ export GAMEID="umu-0"
 export STORE="none"
 export PROTON_ENABLE_NVAPI=1                # NVIDIA: DLSS / Reflex
 export PROTON_LOG_DIR="$PETIT_HOME/logs"
+# Start games through Proton's steam.exe instead of umu.exe. Since Dec 2026 the
+# game's protection module (mhypbase.dll) crashes on startup when umu.exe is the
+# parent process, before the graphics device is created.
+export UMU_USE_STEAM=1
 # Native Wayland (winewayland) instead of XWayland. On NVIDIA + XWayland the
 # game's DXVK swapchain can stall after cutscenes until the window is hidden
 # and shown again (e.g. by switching workspaces); presenting straight to the

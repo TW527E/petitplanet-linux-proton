@@ -121,6 +121,7 @@ $P trace              # 记录 Wine 焦点／窗口日志并启动
 |---|---|---|
 | 安装提示 `Failed to unzip file` | 官方安装程序在 Wine 下解压失败 | 使用 `petitplanet.sh install`（`setup.sh` 默认已采用） |
 | HoYoPlay 只画上半部／底部多黑边 | 窗口被平铺，或 Wayland 下多出 30 px 标题栏区 | 加入第 3 步 Hyprland 规则、确认 `scale` 并重开 HoYoPlay |
+| 点击「开始游戏」几秒后闪退，崩溃日志显示 `GetGfxDevicePtr() returns nullptr` | 由 `umu.exe` 启动时，保护模块（`mhypbase.dll`）会崩溃 | 运行 `petitplanet.sh update` 更新启动脚本（已设置 `UMU_USE_STEAM=1`） |
 | 过场动画结束后画面冻结，切 workspace 恢复 | 跑在 XWayland 下 | 运行 `petitplanet.sh info` 确认显示 `native`（未设 `PETIT_WAYLAND=0` 且在 Wayland 会话中） |
 | 游戏内打不出中文 | IME 未开启或 fcitx5 未运行 | 确认 `petitplanet.sh info` 显示 `IME=1` 且 fcitx5 运行中 |
 | 看不到输入法候选框，或固定在左上角 | Hyprland 全屏不绘 IME 弹窗；游戏不报告光标坐标 | 见下方[已知限制](#已知限制) |
