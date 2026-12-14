@@ -14,11 +14,17 @@ cat > "$home/runtime/umu/umu-run" <<'EOF'
 #!/usr/bin/env bash
 set -eu
 [[ $GAMEID == "$expected" ]]
+[[ ${PROTON_ENABLE_WAYLAND:-0} == "$wayland" ]]
 [[ $WINEPREFIX == "$home/prefix" && $1 == "$WINEPREFIX/drive_c/Program Files/HoYoPlay/launcher.exe" ]]
 EOF
 chmod +x "$home/runtime/umu/umu-run"
 
-unset PETIT_HOME PETIT_PROTON PETIT_GAME_DIR SteamGameId
-expected=umu-0 "$home/petitplanet.sh"
-SteamGameId=9541489947991605248 expected=umu-9541489947991605248 "$home/petitplanet.sh"
-SteamGameId=invalid expected=umu-0 "$home/petitplanet.sh"
+unset PETIT_HOME PETIT_PROTON PETIT_GAME_DIR PETIT_WAYLAND SteamGameId PROTON_ENABLE_WAYLAND
+export WAYLAND_DISPLAY=wayland-test
+# Standalone: native Wayland. From Steam: XWayland unless PETIT_WAYLAND is set.
+expected=umu-0 wayland=1 "$home/petitplanet.sh"
+SteamGameId=9541489947991605248 expected=umu-9541489947991605248 wayland=0 "$home/petitplanet.sh"
+SteamGameId=9541489947991605248 PETIT_WAYLAND=1 expected=umu-9541489947991605248 wayland=1 "$home/petitplanet.sh"
+SteamGameId=invalid expected=umu-0 wayland=1 "$home/petitplanet.sh"
+SteamGameId=0 expected=umu-0 wayland=1 "$home/petitplanet.sh"
+PETIT_WAYLAND=0 expected=umu-0 wayland=0 "$home/petitplanet.sh"
